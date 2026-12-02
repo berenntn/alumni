@@ -204,6 +204,24 @@
     transform: scale(0.99);
   }
 
+  .email-submit-btn:disabled {
+    opacity: 0.7;
+    cursor: wait;
+    transform: none;
+  }
+
+  .email-submitting-hint {
+    display: none;
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    color: var(--graphite, #474747);
+    text-align: center;
+  }
+
+  .email-submitting-hint.visible {
+    display: block;
+  }
+
   .result-card {
     margin-top: 1.5rem;
     border-radius: 10px;
@@ -357,7 +375,7 @@
       Konu: <span class="mono-badge">Alumni Tracking System - Test Email</span> &middot; HTML ve düz metin olarak gönderilir.
     </p>
 
-    <form action="/admin/email-test" method="POST" novalidate>
+    <form id="emailTestForm" action="/admin/email-test" method="POST" enctype="application/x-www-form-urlencoded" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token or (user.csrf_token if user else '') }}">
 
       <div class="email-form-group">
@@ -378,12 +396,15 @@
         </div>
       </div>
 
-      <button type="submit" class="email-submit-btn">
+      <button type="submit" id="emailTestSubmitBtn" class="email-submit-btn">
         <svg style="width: 17px; height: 17px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
         </svg>
-        <span>Send Test Email / Test E-postası Gönder</span>
+        <span id="emailTestSubmitLabel">Send Test Email / Test E-postası Gönder</span>
       </button>
+      <p id="emailTestSubmittingHint" class="email-submitting-hint" role="status" aria-live="polite">
+        SMTP sunucusuna bağlanılıyor, lütfen bekleyiniz...
+      </p>
     </form>
 
     {% if delivery_result %}
@@ -418,4 +439,44 @@
   </section>
 
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const form = document.getElementById("emailTestForm");
+    const submitBtn = document.getElementById("emailTestSubmitBtn");
+    const submitLabel = document.getElementById("emailTestSubmitLabel");
+    const submittingHint = document.getElementById("emailTestSubmittingHint");
+    if (!form || !submitBtn || !submitLabel) {
+      return;
+    }
+
+    const defaultLabel = submitLabel.textContent;
+
+    form.addEventListener("submit", function (event) {
+      if (form.dataset.submitting === "true") {
+        event.preventDefault();
+        return;
+      }
+      form.dataset.submitting = "true";
+      submitBtn.disabled = true;
+      submitBtn.setAttribute("aria-busy", "true");
+      submitLabel.textContent = "Gönderiliyor...";
+      if (submittingHint) {
+        submittingHint.classList.add("visible");
+      }
+    });
+
+    window.addEventListener("pageshow", function () {
+      form.dataset.submitting = "false";
+      submitBtn.disabled = false;
+      submitBtn.removeAttribute("aria-busy");
+      submitLabel.textContent = defaultLabel;
+      if (submittingHint) {
+        submittingHint.classList.remove("visible");
+      }
+    });
+  })();
+</script>
 {% endblock %}

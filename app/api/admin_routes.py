@@ -1,10 +1,13 @@
 """Admin panel routes for managing users, jobs, applications, and announcements."""
 
+import asyncio
+import logging
 from pathlib import Path
 from typing import Any, Dict, Optional
 import urllib.parse
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -12,7 +15,9 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import settings
 from app.core.dependencies import require_role
 from app.services.admin_service import AdminService
-from app.services.email_service import EmailService, email_test_rate_limiter
+from app.services.email_service import EmailResult, EmailService, email_test_rate_limiter
+
+logger = logging.getLogger("app.api.admin")
 
 admin_router = APIRouter(
     prefix="/admin",
@@ -535,6 +540,15 @@ async def get_admin_email_test(
     )
 
 
+def _get_email_test_overall_timeout() -> float:
+    """Returns a bounded wall-clock timeout for admin test email SMTP calls.
+
+    Prevents multi-IP DNS hosts (e.g. Mailtrap Sandbox with 6 A records) from
+    multiplying SMTP_TIMEOUT into a 60+ second hang when a port is blocked.
+    """
+    return float(max(int(settings.SMTP_TIMEOUT), 5) + 5)
+
+
 @admin_router.post("/email-test", summary="Send Admin Test Email")
 @admin_router.post("/email-test/", include_in_schema=False)
 async def post_admin_email_test(
@@ -547,6 +561,14 @@ async def post_admin_email_test(
     recipient_email = str(raw_recipient).strip()
     smtp_status = EmailService.get_safe_status()
     is_json = _is_json_requested(request)
+    admin_key = current_admin.get("user_id") or current_admin.get("id") or current_admin.get("email") or "admin"
+
+    # Log immediately so incoming POST submissions are visible before SMTP I/O completes
+    logger.info(
+        "POST /admin/email-test received from admin '%s' (recipient provided: %s)",
+        admin_key,
+        bool(recipient_email),
+    )
 
     def _render_html(
         *,
@@ -587,7 +609,6 @@ async def post_admin_email_test(
         return _render_html(status_code=status.HTTP_400_BAD_REQUEST, error_msg=err_msg)
 
     # 2. Enforce per-admin rate limit / cooldown protection
-    admin_key = current_admin.get("user_id") or current_admin.get("id") or current_admin.get("email") or "admin"
     allowed, retry_after = email_test_rate_limiter.check_and_record(admin_key)
     if not allowed:
         err_msg = (
@@ -622,12 +643,46 @@ async def post_admin_email_test(
             headers=rate_headers,
         )
 
-    # 3. Trigger clearly identifiable test email via existing EmailService
+    # 3. Trigger clearly identifiable test email off the event loop with a bounded timeout
     triggered_by = current_admin.get("name") or current_admin.get("email") or "Admin"
-    result, metadata = EmailService.send_test_email(
-        to_email=recipient_email,
-        triggered_by=triggered_by,
-    )
+    overall_timeout = _get_email_test_overall_timeout()
+    try:
+        result, metadata = await asyncio.wait_for(
+            run_in_threadpool(
+                EmailService.send_test_email,
+                to_email=recipient_email,
+                triggered_by=triggered_by,
+            ),
+            timeout=overall_timeout,
+        )
+    except asyncio.TimeoutError:
+        host_label = smtp_status.get("host") or "SMTP"
+        port_label = smtp_status.get("port") or ""
+        timeout_err = (
+            f"SMTP error communicating with {host_label}:{port_label}: TimeoutError "
+            f"(bağlantı {int(overall_timeout)} saniye içinde zaman aşımına uğradı)."
+        )
+        logger.error(
+            "Admin test email timed out for '%s' via %s:%s after %.1fs",
+            recipient_email,
+            host_label,
+            port_label,
+            overall_timeout,
+        )
+        result = EmailResult(
+            success=False,
+            skipped=False,
+            recipient=recipient_email,
+            subject="Alumni Tracking System - Test Email",
+            error=timeout_err,
+        )
+        metadata = {
+            "test_id": None,
+            "sent_at_utc": None,
+            "subject": "Alumni Tracking System - Test Email",
+            "recipient": recipient_email,
+            "is_mailtrap_sandbox": bool(smtp_status.get("is_mailtrap_sandbox")),
+        }
 
     if result.success:
         if metadata.get("is_mailtrap_sandbox"):
@@ -699,6 +754,15 @@ async def post_admin_email_test(
         )
 
     fail_msg = result.error or "SMTP sunucusuna bağlanırken bir hata oluştu."
+    if (
+        "TimeoutError" in fail_msg
+        and smtp_status.get("is_mailtrap_sandbox")
+        and smtp_status.get("port") == 2525
+    ):
+        fail_msg = (
+            f"{fail_msg} Ağınız veya güvenlik duvarınız 2525 portunu engelliyor olabilir; "
+            f".env dosyasında SMTP_PORT=587 (STARTTLS) kullanmayı deneyebilirsiniz."
+        )
     delivery_info = {
         "state": "failed",
         "success": False,

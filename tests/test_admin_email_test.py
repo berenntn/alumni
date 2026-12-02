@@ -625,6 +625,165 @@ class TestAdminEmailTestFeature(unittest.TestCase):
         self.assertNotIn("mailtrap_sandbox_pass_secret_772", combined)
         self.assertNotIn(settings.SECRET_KEY, combined)
 
+    # -------------------------------------------------------------------------
+    # 9. Form Structure, Immediate Logging & Bounded Non-Blocking Timeout
+    # -------------------------------------------------------------------------
+    @patch("app.services.email_service.SMTPConfig.from_settings")
+    def test_email_test_form_renders_valid_action_method_csrf_and_submit(
+        self, mock_from_settings
+    ):
+        mock_from_settings.return_value = _mailtrap_config()
+        admin = self._create_user("Admin User", "admin@example.com", "admin")
+        _, cookies, csrf = self._login(admin)
+
+        status_code, _, html = self._run_request(
+            "GET",
+            "/admin/email-test",
+            headers={"Accept": "text/html"},
+            cookies=cookies,
+        )
+
+        self.assertEqual(status_code, 200)
+        self.assertIn('action="/admin/email-test"', html)
+        self.assertIn('method="POST"', html)
+        self.assertIn(f'name="csrf_token" value="{csrf}"', html)
+        self.assertIn('name="recipient_email"', html)
+        self.assertIn('type="submit"', html)
+        self.assertIn('id="emailTestForm"', html)
+
+    @patch("app.api.admin_routes._get_email_test_overall_timeout", return_value=0.05)
+    @patch("app.services.email_service.smtplib.SMTP")
+    @patch("app.services.email_service.SMTPConfig.from_settings")
+    def test_slow_smtp_is_bounded_by_overall_timeout_and_hints_port_587(
+        self, mock_from_settings, mock_smtp_cls, _mock_timeout
+    ):
+        import time as _time
+
+        mock_from_settings.return_value = _mailtrap_config(port=2525)
+
+        def _slow_connect(*args, **kwargs):
+            _time.sleep(0.25)
+            raise smtplib.SMTPConnectError(421, b"Timed out")
+
+        mock_smtp_cls.side_effect = _slow_connect
+
+        admin = self._create_user("Admin User", "admin@example.com", "admin")
+        _, cookies, csrf = self._login(admin)
+
+        with self.assertLogs("app.api.admin", level=logging.INFO) as log_cm:
+            status_code, _, html = self._run_request(
+                "POST",
+                "/admin/email-test",
+                body={"recipient_email": "timeout-test@example.com", "csrf_token": csrf},
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Accept": "text/html",
+                },
+                cookies=cookies,
+            )
+
+        self.assertEqual(status_code, 200)
+        self.assertIn("Gönderim Başarısız", html)
+        self.assertIn("TimeoutError", html)
+        self.assertIn("SMTP_PORT=587", html)
+
+        combined_logs = "\n".join(log_cm.output)
+        self.assertIn("POST /admin/email-test received", combined_logs)
+        self.assertNotIn(csrf, combined_logs)
+        self.assertNotIn("mailtrap_sandbox_pass_secret_772", combined_logs)
+        self.assertNotIn("mailtrap_sandbox_user_secret_991", combined_logs)
+
+    @patch("app.services.email_service.smtplib.SMTP")
+    @patch("app.services.email_service.SMTPConfig.from_settings")
+    def test_post_email_test_does_not_block_async_event_loop(
+        self, mock_from_settings, mock_smtp_cls
+    ):
+        import time as _time
+
+        mock_from_settings.return_value = _mailtrap_config()
+        mock_server = MagicMock()
+
+        def _delayed_smtp(*args, **kwargs):
+            _time.sleep(0.15)
+            cm = MagicMock()
+            cm.__enter__.return_value = mock_server
+            return cm
+
+        mock_smtp_cls.side_effect = _delayed_smtp
+
+        admin = self._create_user("Admin User", "admin@example.com", "admin")
+        _, cookies, csrf = self._login(admin)
+
+        async def _run_concurrent():
+            body_bytes = urllib.parse.urlencode(
+                {"recipient_email": "concurrent@example.com", "csrf_token": csrf}
+            ).encode("utf-8")
+
+            async def _call_asgi(method: str, path: str, body: bytes = b"", headers=None):
+                req_headers = {k.lower(): v for k, v in (headers or {}).items()}
+                req_headers.setdefault("host", "testserver")
+                req_headers["content-length"] = str(len(body))
+                scope = {
+                    "type": "http",
+                    "asgi": {"version": "3.0"},
+                    "http_version": "1.1",
+                    "method": method,
+                    "path": path,
+                    "raw_path": path.encode("latin-1"),
+                    "query_string": b"",
+                    "headers": [
+                        (k.encode("latin-1"), v.encode("latin-1"))
+                        for k, v in req_headers.items()
+                    ],
+                }
+                sent = False
+
+                async def receive():
+                    nonlocal sent
+                    if not sent:
+                        sent = True
+                        return {"type": "http.request", "body": body, "more_body": False}
+                    return {"type": "http.request", "body": b"", "more_body": False}
+
+                st = [200]
+
+                async def send(msg):
+                    if msg["type"] == "http.response.start":
+                        st[0] = msg["status"]
+
+                await app(scope, receive, send)
+                return st[0]
+
+            post_task = asyncio.create_task(
+                _call_asgi(
+                    "POST",
+                    "/admin/email-test",
+                    body=body_bytes,
+                    headers={
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "Accept": "text/html",
+                        "Cookie": f"{settings.SESSION_COOKIE_NAME}={cookies[settings.SESSION_COOKIE_NAME]}",
+                    },
+                )
+            )
+            await asyncio.sleep(0.02)
+            t0 = _time.perf_counter()
+            health_status = await _call_asgi("GET", "/api/health")
+            health_elapsed = _time.perf_counter() - t0
+            post_status = await post_task
+            return post_status, health_status, health_elapsed
+
+        loop = asyncio.new_event_loop()
+        try:
+            post_status, health_status, health_elapsed = loop.run_until_complete(_run_concurrent())
+        finally:
+            loop.close()
+
+        self.assertEqual(post_status, 200)
+        self.assertEqual(health_status, 200)
+        # /api/health must complete quickly even while SMTP thread sleeps 150ms
+        self.assertLess(health_elapsed, 0.12)
+
 
 if __name__ == "__main__":
     unittest.main()
