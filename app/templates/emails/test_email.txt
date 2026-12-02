@@ -1,0 +1,16 @@
+Alumni Tracking System - Test Email
+
+Bu mesaj, {{ app_title_tr }} ({{ app_name }}) yönetim panelindeki e-posta test aracı kullanılarak SMTP bağlantısını doğrulamak amacıyla gönderilmiştir.
+
+Test Detayları:
+- Test Kimliği (Test ID): {{ test_id }}
+- Gönderim Zamanı (UTC): {{ sent_at_utc }}
+- Alıcı Adresi: {{ recipient_email }}
+{% if smtp_host %}- SMTP Sunucu: {{ smtp_host }}:{{ smtp_port }} ({{ encryption_mode }})
+{% endif %}{% if triggered_by %}- Tetikleyen Yönetici: {{ triggered_by }}
+{% endif %}{% if is_mailtrap_sandbox %}
+Not: Bu mesaj Mailtrap Email Testing Sandbox ortamına gönderilmiştir. Mesaj gerçek alıcılara teslim edilmez; yalnızca Mailtrap kontrol panelindeki Sandbox gelen kutusunda görüntülenir.
+{% endif %}
+---
+{{ app_title_tr }}
+Bu e-posta otomatik olarak gönderilmiştir.

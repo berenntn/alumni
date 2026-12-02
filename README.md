@@ -913,12 +913,14 @@ Uygulamanın güvenli çalışması için `.env` dosyasında yapılandırılmas�
 Sistem, harici SMTP sunucuları aracılığıyla düz metin (*plain-text*), HTML ve Jinja2 şablonlu e-posta göndermek için yeniden kullanılabilir bir **Mailing Servisi** (`app/services/email_service.py`) içerir. Ek bir üçüncü parti paket gerektirmeden Python standart kütüphanesi (`smtplib`, `ssl`, `email.message.EmailMessage`) ve projedeki mevcut **Jinja2** motoru üzerine inşa edilmiştir.
 
 ### 1. Bileşenler ve Mimari Yerleşim
-- **Servis Modülü (`app/services/email_service.py`):** `EmailService`, `SMTPConfig`, `EmailResult` ve `EmailDeliveryError` sınıfları ile modül düzeyinde yardımcı fonksiyonlar (`send_email`, `send_templated_email`, `send_welcome_email`, `send_notification_email`).
-- **Yapılandırma (`app/core/config.py`):** Tüm SMTP değişkenlerini ortam değişkenlerinden / `.env` dosyasından okuyan `Settings` alanları.
+- **Servis Modülü (`app/services/email_service.py`):** `EmailService`, `SMTPConfig`, `EmailResult`, `EmailDeliveryError` ve `EmailTestRateLimiter` sınıfları ile modül düzeyinde yardımcı fonksiyonlar (`send_email`, `send_templated_email`, `send_welcome_email`, `send_notification_email`, `send_test_email`).
+- **Yapılandırma (`app/core/config.py`):** Tüm SMTP değişkenlerini ortam değişkenlerinden / `.env` dosyasından okuyan `Settings` alanları (eksik veya geçersiz SMTP değerlerinde uygulamanın açılışını çökertmeyen güvenli doğrulayıcılarla).
 - **E-posta Şablonları (`app/templates/emails/`):**
   - `base_email.html`: İstanbul Üniversitesi kurumsal renkleriyle (`#0f2744` & `#d97706`) satır içi CSS destekli temel HTML şablonu.
   - `welcome.html` & `welcome.txt`: Yeni kullanıcı kaydı hoş geldiniz / kayıt onay şablonları.
   - `notification.html` & `notification.txt`: Gelecekteki bildirim akışları (duyurular, başvuru güncellemeleri vb.) için genel amaçlı şablonlar.
+  - `test_email.html` & `test_email.txt`: Yönetici paneli SMTP testi için benzersiz test kimliği (`TEST-...`) ve UTC zaman damgası içeren HTML/düz metin şablonları.
+- **Yönetici Test Arayüzü (`app/api/admin_routes.py`, `app/templates/admin/email_test.html`):** Yalnızca `admin` rolünün erişebildiği `GET /admin/email-test` ve `POST /admin/email-test` uç noktaları.
 - **İş Akışı Entegrasyonu (`app/services/registration_service.py`):** Yeni bir kullanıcı başarıyla kaydedildikten sonra `EmailService.send_welcome_email(user_dict)` bloklamayan (*non-blocking*) biçimde çağrılır. SMTP yapılandırılmamışsa veya geçici hata verirse kayıt işlemi kesintiye uğramaz ve kimlik doğrulama akışı değişmez.
 
 ### 2. SMTP Ortam Değişkenleri (Environment Variables)
@@ -928,23 +930,62 @@ Tüm e-posta ayarları ortam değişkenlerinden okunur; kod içinde hiçbir kiml
 | Değişken | Varsayılan Değer | Zorunlu mu? | Açıklama |
 | :--- | :--- | :---: | :--- |
 | `MAIL_ENABLED` | `True` | Hayır | E-posta gönderimini genel olarak açar/kapatır (`False` ise tüm gönderimler güvenle atlanır). |
-| `SMTP_HOST` | `None` | Gönderim için | SMTP sunucu adresi (örn. `smtp.gmail.com`, `smtp.office365.com`). Boşsa uygulama hatasız çalışır ve gönderimleri atlar. |
-| `SMTP_PORT` | `587` | Hayır | SMTP bağlantı noktası (`587` STARTTLS, `465` SSL, `1025` yerel test sunucusu). |
-| `SMTP_USERNAME` | `None` | Hayır | SMTP kimlik doğrulama kullanıcı adı. Boşsa kimlik doğrulamasız (*unauthenticated*) gönderim denenir. |
-| `SMTP_PASSWORD` | `None` | Hayır | SMTP parolası / uygulama şifresi. **Asla kod içine veya loglara yazılmaz.** |
-| `SMTP_FROM_EMAIL` | `None` | Gönderim için | Gönderici e-posta adresi (örn. `noreply@istanbul.edu.tr`). Boşsa gönderimler atlanır. |
+| `SMTP_HOST` | `None` | Gönderim için | SMTP sunucu adresi (örn. Mailtrap için `sandbox.smtp.mailtrap.io` veya diğer SMTP sağlayıcıları). Boşsa uygulama hatasız çalışır ve gönderimleri atlar. |
+| `SMTP_PORT` | `587` | Hayır | SMTP bağlantı noktası (Mailtrap Sandbox için `2525` veya `587`; implicit SSL için `465`). |
+| `SMTP_USERNAME` | `None` | Hayır | SMTP kimlik doğrulama kullanıcı adı. **Asla repoya eklenmez veya UI'da gösterilmez.** |
+| `SMTP_PASSWORD` | `None` | Hayır | SMTP parolası / uygulama şifresi. **Asla kod içine, şablonlara veya loglara yazılmaz.** |
+| `SMTP_FROM_EMAIL` | `None` | Gönderim için | Gönderici e-posta adresi (örn. `noreply@example.com`). Boşsa gönderimler atlanır. |
 | `SMTP_FROM_NAME` | `İstanbul Üniversitesi Mezun Takip Sistemi` | Hayır | E-posta `From` başlığında görünen gönderici adı. |
 | `SMTP_USE_TLS` | `True` | Hayır | Bağlantıyı `STARTTLS` ile şifreler (`SMTP_USE_SSL=False` iken). |
 | `SMTP_USE_SSL` | `False` | Hayır | Doğrudan `SMTP_SSL` (örtük SSL/TLS, genellikle port 465) bağlantısı kullanır. |
 | `SMTP_TIMEOUT` | `10` | Hayır | SMTP bağlantı zaman aşımı süresi (saniye). |
+| `EMAIL_TEST_COOLDOWN_SECONDS` | `10` | Hayır | Yönetici test e-postası gönderimleri arasındaki minimum bekleme süresi (saniye). |
 
-### 3. Geliştirme, Test ve Güvenlik İlkeleri
-- **SMTP Olmadan Çalışma:** `SMTP_HOST` veya `SMTP_FROM_EMAIL` tanımlı değilse uygulama sorunsuz açılır ve çalışır; `EmailService` ağ bağlantısı açmadan `EmailResult(success=False, skipped=True, ...)` döndürür.
-- **Testlerde Gerçek E-posta Gönderilmez:** Otomatik test ortamında (`APP_ENV=test`, `TESTING=true` veya `unittest` çalışırken) varsayılan `Settings` tabanlı gönderimler otomatik olarak bastırılır (`suppress_send=True`). Birim testleri (`tests/test_email_service.py`) tamamen mock'lanmış `smtplib.SMTP` / `smtplib.SMTP_SSL` bağlantıları kullanır.
+### 3. Mailtrap Email Testing (Sandbox) Kurulumu
+
+Sistem, mevcut `EmailService` ve `SMTPConfig` altyapısı üzerinden **Mailtrap Email Testing (Sandbox)** ile doğrudan uyumludur ve aynı zamanda diğer tüm standart SMTP sağlayıcılarıyla (Gmail, Office365, AWS SES, Postmark, MailHog vb.) çalışmaya devam eder.
+
+> [!IMPORTANT]
+> **Mailtrap Sandbox Davranışı:**
+> Mailtrap Email Testing bir **Sandbox gelen kutusu** kullanır. Başarılı bir SMTP gönderimi mesajın gerçek bir dış alıcının e-posta kutusuna ulaştığı anlamına **gelmez**; gönderilen tüm e-postalar Mailtrap kontrol panelindeki Sandbox gelen kutusunda güvenle yakalanır ve incelenir.
+
+#### Adım Adım Mailtrap Kurulumu
+1. [Mailtrap](https://mailtrap.io/) hesabınıza giriş yapın ve **Email Testing → Inboxes** bölümünden bir Sandbox gelen kutusu seçin (veya oluşturun).
+2. Gelen kutusunun **SMTP Settings** sekmesinden `Host`, `Port`, `Username` ve `Password` bilgilerini alın.
+3. Kök dizindeki `.env` dosyanıza (asla Git'e eklemeyin) aşağıdaki değişkenleri kendi değerlerinizle ekleyin:
+
+```env
+MAIL_ENABLED=True
+SMTP_HOST=sandbox.smtp.mailtrap.io
+SMTP_PORT=2525
+SMTP_USERNAME=your_mailtrap_username
+SMTP_PASSWORD=your_mailtrap_password
+SMTP_FROM_EMAIL=noreply@example.com
+SMTP_FROM_NAME="Istanbul University Alumni Tracking System"
+SMTP_USE_TLS=True
+SMTP_USE_SSL=False
+SMTP_TIMEOUT=10
+```
+
+4. Uygulamayı yeniden başlatın (`uvicorn app.main:app --reload` veya `docker compose up --build`).
+5. Yönetici hesabıyla `/admin/email-test` sayfasına girerek bağlantıyı doğrulayın ve iletilen mesajı Mailtrap Sandbox gelen kutusunda kontrol edin.
+
+### 4. Yönetici Paneli E-posta Test Aracı (`/admin/email-test`)
+
+Yalnızca `admin` rolüne sahip yöneticilerin erişebildiği `/admin/email-test` sayfası üzerinden canlı SMTP doğrulaması yapılabilir:
+- **Erişim Denetimi:** `AuthenticationMiddleware` ve `Depends(require_role("admin"))` ile korunur; oturumu olmayan kullanıcılar `/login`'e yönlendirilir (`303` / API'de `401`), yönetici olmayan roller (`alumnus`, `student`, `academician`) `403 Forbidden` alır.
+- **Güvenli Durum Özeti:** Sayfa yüklendiğinde hiçbir e-posta otomatik gönderilmez. Yalnızca hassas olmayan durum bilgileri (`MAIL_ENABLED`, yapılandırma tamamlanma durumu, `SMTP_HOST`, `SMTP_PORT`, gönderici adresi, TLS/SSL modu, kimlik doğrulamanın tanımlı olup olmadığı ve Mailtrap Sandbox uyarısı) gösterilir; **kullanıcı adı, parola ve gizli anahtarlar asla görüntülenmez**.
+- **CSRF & Alıcı Doğrulaması:** Form, oturuma bağlı Synchronizer CSRF token taşır; alıcı e-posta formatı ve CR/LF enjeksiyon koruması sunucu tarafında doğrulanır.
+- **Hız Sınırı (Rate Limiting):** Yanlışlıkla art arda gönderimi önlemek için yönetici başına minimum bekleme süresi (`EMAIL_TEST_COOLDOWN_SECONDS`, varsayılan 10 sn) ve 5 dakikalık pencere sınırı (en fazla 5 gönderim) uygulanır; aşım durumunda `HTTP 429 Too Many Requests` ve `Retry-After` başlığı döndürülür.
+- **Tanımlanabilir Test Mesajı:** `Alumni Tracking System - Test Email` konu başlığıyla, hem HTML hem düz metin gövde, UTC tarih/saat ve benzersiz test kimliği (`TEST-...`) ile gönderilir; sonuç arayüzde **Başarılı / Atlandı / Başarısız / Hız Sınırı** olarak net biçimde raporlanır.
+
+### 5. Geliştirme, Test ve Güvenlik İlkeleri
+- **SMTP Olmadan Çalışma:** `SMTP_HOST`, `SMTP_PORT` veya `SMTP_FROM_EMAIL` eksik ya da geçersizse uygulama sorunsuz açılır ve çalışır; `EmailService` ağ bağlantısı açmadan `EmailResult(success=False, skipped=True, ...)` döndürür.
+- **Testlerde Gerçek E-posta Gönderilmez:** Otomatik test ortamında (`APP_ENV=test`, `TESTING=true` veya `unittest` çalışırken) varsayılan `Settings` tabanlı gönderimler otomatik olarak bastırılır (`suppress_send=True`). Birim testleri (`tests/test_email_service.py` ve `tests/test_admin_email_test.py`) tamamen mock'lanmış `smtplib.SMTP` / `smtplib.SMTP_SSL` bağlantıları kullanır.
 - **Sırların Korunması ve Hata Yönetimi:** `SMTPConfig.__repr__` parolayı `***` olarak maskeler; `app.services.email` logger'ı hata kayıtlarında parolayı asla yazmaz. CR/LF başlık enjeksiyonu denetlenir; Jinja2 HTML şablonları `autoescape` ile XSS'e karşı korunur.
 - **Zarif Hata Yönetimi:** `SMTPAuthenticationError`, `SMTPRecipientsRefused`, `SMTPConnectError`, `SMTPException`, `TimeoutError` ve `OSError` yakalanır, loglanır ve varsayılan olarak `EmailResult(success=False, skipped=False, error=...)` döndürülür. İstisna fırlatılması istenen durumlarda `raise_on_error=True` ile `EmailDeliveryError` alınabilir.
 
-### 4. Kullanım Örnekleri
+### 6. Kullanım Örnekleri
 
 #### Düz Metin veya HTML E-posta Gönderimi
 ```python

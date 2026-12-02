@@ -1,0 +1,421 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}E-posta / SMTP Testi | Yönetim Paneli{% endblock %}
+{% block breadcrumb %}E-posta Testi{% endblock %}
+
+{% block extra_head %}
+<style>
+  .email-test-hero {
+    background: #ffffff;
+    border: 1px solid var(--pebble, #e2e2e5);
+    border-radius: 12px;
+    padding: 1.75rem 2rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .email-test-hero h1 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--carbon, #1d1d1f);
+    margin: 0 0 0.35rem 0;
+  }
+
+  .email-test-hero p {
+    font-size: 0.9rem;
+    color: var(--graphite, #474747);
+    margin: 0;
+  }
+
+  .email-test-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .email-test-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .email-card {
+    background: #ffffff;
+    border: 1px solid var(--pebble, #e2e2e5);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  }
+
+  .email-card-title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--carbon, #1d1d1f);
+    margin: 0 0 0.35rem 0;
+  }
+
+  .email-card-subtitle {
+    font-size: 0.825rem;
+    color: var(--mist, #858585);
+    margin: 0 0 1.25rem 0;
+  }
+
+  .status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--pebble, #ececef);
+    font-size: 0.875rem;
+  }
+
+  .status-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .status-key {
+    color: var(--graphite, #474747);
+    font-weight: 500;
+  }
+
+  .status-val {
+    color: var(--carbon, #1d1d1f);
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .pill-ok {
+    background: rgba(52, 199, 89, 0.14);
+    color: #1b632c;
+  }
+
+  .pill-warn {
+    background: rgba(255, 159, 10, 0.16);
+    color: #9a4b00;
+  }
+
+  .pill-err {
+    background: rgba(255, 59, 48, 0.14);
+    color: #a01a14;
+  }
+
+  .pill-info {
+    background: rgba(0, 113, 227, 0.12);
+    color: var(--apple-blue, #0071e3);
+  }
+
+  .sandbox-banner {
+    margin-top: 1.25rem;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    background: rgba(255, 159, 10, 0.1);
+    border: 1px solid rgba(255, 159, 10, 0.3);
+    color: #7c3f00;
+    font-size: 0.825rem;
+    line-height: 1.5;
+  }
+
+  .email-form-group {
+    margin-bottom: 1.15rem;
+  }
+
+  .email-form-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--carbon, #1d1d1f);
+    margin-bottom: 0.45rem;
+  }
+
+  .email-form-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--pebble, #d2d2d7);
+    font-size: 0.925rem;
+    color: var(--carbon, #1d1d1f);
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .email-form-input:focus {
+    outline: none;
+    border-color: var(--apple-blue, #0071e3);
+    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+  }
+
+  .email-form-help {
+    font-size: 0.775rem;
+    color: var(--mist, #858585);
+    margin-top: 0.4rem;
+    line-height: 1.45;
+  }
+
+  .email-submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 1.25rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--apple-blue, #0071e3);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  .email-submit-btn:hover {
+    background: #0062c4;
+  }
+
+  .email-submit-btn:active {
+    transform: scale(0.99);
+  }
+
+  .result-card {
+    margin-top: 1.5rem;
+    border-radius: 10px;
+    padding: 1.15rem 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .result-sent {
+    background: rgba(52, 199, 89, 0.1);
+    border: 1px solid rgba(52, 199, 89, 0.35);
+    color: #165224;
+  }
+
+  .result-skipped {
+    background: rgba(0, 113, 227, 0.08);
+    border: 1px solid rgba(0, 113, 227, 0.28);
+    color: #094482;
+  }
+
+  .result-failed,
+  .result-rate_limited {
+    background: rgba(255, 59, 48, 0.09);
+    border: 1px solid rgba(255, 59, 48, 0.3);
+    color: #8f1610;
+  }
+
+  .result-meta {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    font-size: 0.8125rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .mono-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.78rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="email-test-hero">
+  <div>
+    <h1>E-posta / SMTP Testi</h1>
+    <p>Mailtrap Sandbox veya yapılandırılmış SMTP sunucusunun bağlantı durumunu inceleyin ve güvenli test e-postası gönderin.</p>
+  </div>
+  <div>
+    {% if smtp_status.configured %}
+      <span class="status-pill pill-ok">&bull; SMTP Hazır</span>
+    {% elif not smtp_status.enabled %}
+      <span class="status-pill pill-warn">&bull; E-posta Devre Dışı</span>
+    {% else %}
+      <span class="status-pill pill-warn">&bull; Yapılandırma Eksik</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="email-test-grid">
+
+  <!-- Left Card: Safe SMTP Configuration Status (Never exposes credentials) -->
+  <section class="email-card" aria-label="SMTP Yapılandırma Durumu">
+    <h2 class="email-card-title">SMTP Yapılandırma Durumu</h2>
+    <p class="email-card-subtitle">Güvenlik gereği kullanıcı adı, parola ve gizli anahtarlar burada asla görüntülenmez.</p>
+
+    <div class="status-list">
+      <div class="status-row">
+        <span class="status-key">E-posta Gönderimi (MAIL_ENABLED)</span>
+        <span class="status-val">
+          {% if smtp_status.enabled %}
+            <span class="status-pill pill-ok">Etkin</span>
+          {% else %}
+            <span class="status-pill pill-err">Devre Dışı</span>
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-key">Yapılandırma Durumu</span>
+        <span class="status-val">
+          {% if smtp_status.configured %}
+            <span class="status-pill pill-ok">Tamamlandı</span>
+          {% else %}
+            <span class="status-pill pill-warn">Eksik / Geçersiz</span>
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-key">SMTP Sunucu (Host)</span>
+        <span class="status-val">{{ smtp_status.host if smtp_status.host else "Tanımlı Değil" }}</span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-key">SMTP Port</span>
+        <span class="status-val">
+          {% if smtp_status.port %}
+            {{ smtp_status.port }}
+          {% else %}
+            Geçersiz / Tanımlı Değil
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-key">Gönderici Adresi</span>
+        <span class="status-val">{{ smtp_status.from_email if smtp_status.from_email else "Tanımlı Değil" }}</span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-key">TLS / SSL Şifreleme</span>
+        <span class="status-val">
+          <span class="status-pill pill-info">{{ smtp_status.encryption_mode }}</span>
+        </span>
+      </div>
+
+      <div class="status-row">
+        <span class="status-key">SMTP Kimlik Doğrulama</span>
+        <span class="status-val">
+          {% if smtp_status.auth_configured %}
+            <span class="status-pill pill-ok">Yapılandırılmış (Gizli)</span>
+          {% else %}
+            <span class="status-pill pill-warn">Yapılandırılmamış</span>
+          {% endif %}
+        </span>
+      </div>
+    </div>
+
+    {% if smtp_status.is_mailtrap_sandbox %}
+      <div class="sandbox-banner">
+        <strong>Mailtrap Email Testing (Sandbox) Aktif:</strong> Gönderilen test e-postaları gerçek alıcı gelen kutularına ulaştırılmaz; yalnızca Mailtrap kontrol panelindeki Sandbox gelen kutusunda görüntülenir.
+      </div>
+    {% endif %}
+
+    {% if smtp_status.test_mode_suppressed %}
+      <div class="sandbox-banner" style="background: rgba(0, 113, 227, 0.08); border-color: rgba(0, 113, 227, 0.25); color: #094482;">
+        <strong>Test Ortamı Koruması:</strong> Otomatik test ortamında gerçek SMTP gönderimleri güvenlik gereği bastırılmaktadır.
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Right Card: CSRF-Protected Test Email Form -->
+  <section class="email-card" aria-label="Test E-postası Gönder">
+    <h2 class="email-card-title">Test E-postası Gönder</h2>
+    <p class="email-card-subtitle">
+      Konu: <span class="mono-badge">Alumni Tracking System - Test Email</span> &middot; HTML ve düz metin olarak gönderilir.
+    </p>
+
+    <form action="/admin/email-test" method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token or (user.csrf_token if user else '') }}">
+
+      <div class="email-form-group">
+        <label for="recipient_email" class="email-form-label">Alıcı E-posta Adresi</label>
+        <input
+          type="email"
+          id="recipient_email"
+          name="recipient_email"
+          class="email-form-input"
+          value="{{ recipient_email or '' }}"
+          placeholder="ornek@example.com"
+          autocomplete="email"
+          maxlength="254"
+          required
+        >
+        <div class="email-form-help">
+          Yanlışlıkla art arda gönderimi önlemek için iki test e-postası arasında en az <strong>{{ cooldown_seconds }} saniye</strong> bekleme süresi uygulanır.
+        </div>
+      </div>
+
+      <button type="submit" class="email-submit-btn">
+        <svg style="width: 17px; height: 17px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        </svg>
+        <span>Send Test Email / Test E-postası Gönder</span>
+      </button>
+    </form>
+
+    {% if delivery_result %}
+      <div class="result-card result-{{ delivery_result.state }}" role="status">
+        <div>
+          <strong>
+            {% if delivery_result.state == 'sent' %}
+              Gönderim Başarılı (SMTP İletildi)
+            {% elif delivery_result.state == 'skipped' %}
+              Gönderim Atlandı (Skipped)
+            {% elif delivery_result.state == 'rate_limited' %}
+              Hız Sınırı Aşıldı (Rate Limited)
+            {% else %}
+              Gönderim Başarısız (SMTP Hatası)
+            {% endif %}
+          </strong>
+        </div>
+        <div style="margin-top: 0.35rem;">{{ delivery_result.message }}</div>
+
+        <div class="result-meta">
+          <div><strong>Alıcı:</strong> {{ delivery_result.recipient }}</div>
+          <div><strong>Konu:</strong> {{ delivery_result.subject }}</div>
+          {% if delivery_result.test_id %}
+            <div><strong>Test Kimliği:</strong> <span class="mono-badge">{{ delivery_result.test_id }}</span></div>
+          {% endif %}
+          {% if delivery_result.sent_at_utc %}
+            <div><strong>Zaman (UTC):</strong> {{ delivery_result.sent_at_utc }}</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

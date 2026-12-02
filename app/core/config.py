@@ -1,8 +1,11 @@
+import logging
 import os
 import sys
-from typing import Optional
-from pydantic import model_validator
+from typing import Any, Optional
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_config_logger = logging.getLogger("app.core.config")
 
 
 class Settings(BaseSettings):
@@ -37,10 +40,10 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "alumni_db"
     DATABASE_URL: Optional[str] = None
 
-    # Outbound Mailing / SMTP Configuration (optional in development/testing)
+    # Outbound Mailing / SMTP Configuration (compatible with Mailtrap Sandbox and standard SMTP)
     MAIL_ENABLED: bool = True
     SMTP_HOST: Optional[str] = None
-    SMTP_PORT: int = 587
+    SMTP_PORT: Optional[int] = 587
     SMTP_USERNAME: Optional[str] = None
     SMTP_PASSWORD: Optional[str] = None
     SMTP_FROM_EMAIL: Optional[str] = None
@@ -48,12 +51,93 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = True
     SMTP_USE_SSL: bool = False
     SMTP_TIMEOUT: int = 10
+    EMAIL_TEST_COOLDOWN_SECONDS: int = 10
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore"
     )
+
+    @field_validator("SMTP_PORT", mode="before")
+    @classmethod
+    def _parse_smtp_port(cls, value: Any) -> Optional[int]:
+        """Safely parses SMTP_PORT without crashing startup on blank or malformed values."""
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return 587
+        try:
+            port = int(value)
+        except (TypeError, ValueError):
+            _config_logger.warning(
+                "Invalid SMTP_PORT value provided; outbound mail will be skipped until fixed."
+            )
+            return None
+        if not (1 <= port <= 65535):
+            _config_logger.warning(
+                "SMTP_PORT out of valid range (1-65535); outbound mail will be skipped until fixed."
+            )
+            return None
+        return port
+
+    @field_validator("SMTP_TIMEOUT", mode="before")
+    @classmethod
+    def _parse_smtp_timeout(cls, value: Any) -> int:
+        """Safely parses SMTP_TIMEOUT with fallback to 10 seconds."""
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return 10
+        try:
+            timeout = int(value)
+            if timeout > 0:
+                return timeout
+        except (TypeError, ValueError):
+            pass
+        _config_logger.warning("Invalid SMTP_TIMEOUT value provided; falling back to 10s.")
+        return 10
+
+    @field_validator("EMAIL_TEST_COOLDOWN_SECONDS", mode="before")
+    @classmethod
+    def _parse_email_test_cooldown(cls, value: Any) -> int:
+        """Safely parses EMAIL_TEST_COOLDOWN_SECONDS with fallback to 10 seconds."""
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return 10
+        try:
+            cooldown = int(value)
+            if cooldown >= 0:
+                return cooldown
+        except (TypeError, ValueError):
+            pass
+        return 10
+
+    @field_validator("MAIL_ENABLED", "SMTP_USE_TLS", "SMTP_USE_SSL", mode="before")
+    @classmethod
+    def _parse_smtp_bools(cls, value: Any, info) -> bool:
+        """Safely parses SMTP boolean flags without crashing startup on blank/invalid values."""
+        defaults = {
+            "MAIL_ENABLED": True,
+            "SMTP_USE_TLS": True,
+            "SMTP_USE_SSL": False,
+        }
+        default_val = defaults.get(info.field_name, False)
+        if value is None:
+            return default_val
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)):
+            return bool(value)
+        if isinstance(value, str):
+            norm = value.strip().lower()
+            if not norm:
+                return default_val
+            if norm in ("1", "true", "yes", "on"):
+                return True
+            if norm in ("0", "false", "no", "off"):
+                return False
+        _config_logger.warning(
+            "Invalid boolean value for %s; falling back to %s.",
+            info.field_name,
+            default_val,
+        )
+        return default_val
 
     @property
     def is_production(self) -> bool:
@@ -71,10 +155,12 @@ class Settings(BaseSettings):
 
     @property
     def is_mail_configured(self) -> bool:
-        """Returns True if outbound mailing is enabled and required SMTP settings are provided."""
+        """Returns True if outbound mailing is enabled and required SMTP settings are valid."""
         return bool(
             self.MAIL_ENABLED
             and (self.SMTP_HOST or "").strip()
+            and self.SMTP_PORT is not None
+            and 1 <= self.SMTP_PORT <= 65535
             and (self.SMTP_FROM_EMAIL or "").strip()
         )
 

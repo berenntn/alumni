@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import settings
 from app.core.dependencies import require_role
 from app.services.admin_service import AdminService
+from app.services.email_service import EmailService, email_test_rate_limiter
 
 admin_router = APIRouter(
     prefix="/admin",
@@ -486,4 +487,244 @@ async def post_delete_announcement(
     return RedirectResponse(
         url="/admin/announcements?success=Duyuru+başarıyla+silindi.",
         status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+# -----------------------------------------------------------------------------
+# 6. Email / SMTP Testing Tool (Admin Only)
+# -----------------------------------------------------------------------------
+@admin_router.get("/email-test", response_class=HTMLResponse, summary="Admin Email Test Page")
+@admin_router.get("/email-test/", response_class=HTMLResponse, include_in_schema=False)
+async def get_admin_email_test(
+    request: Request,
+    current_admin: Dict[str, Any] = Depends(require_role("admin")),
+):
+    """Displays safe SMTP configuration status and test email form.
+
+    Never sends any email automatically on page load and never exposes SMTP secrets.
+    """
+    smtp_status = EmailService.get_safe_status()
+
+    if _is_json_requested(request):
+        return JSONResponse(
+            jsonable_encoder(
+                {
+                    "status": "success",
+                    "smtp_status": smtp_status,
+                    "cooldown_seconds": email_test_rate_limiter.cooldown_seconds,
+                }
+            )
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="admin/email_test.html",
+        context={
+            "app_name": settings.APP_NAME,
+            "app_title_tr": settings.APP_TITLE_TR,
+            "app_description": settings.APP_DESCRIPTION,
+            "user": current_admin,
+            "csrf_token": current_admin.get("csrf_token"),
+            "smtp_status": smtp_status,
+            "cooldown_seconds": email_test_rate_limiter.cooldown_seconds,
+            "recipient_email": "",
+            "delivery_result": None,
+            "error": None,
+            "success": None,
+        },
+    )
+
+
+@admin_router.post("/email-test", summary="Send Admin Test Email")
+@admin_router.post("/email-test/", include_in_schema=False)
+async def post_admin_email_test(
+    request: Request,
+    current_admin: Dict[str, Any] = Depends(require_role("admin")),
+):
+    """Validates recipient, enforces rate limiting, and sends an SMTP test email."""
+    data = await _extract_payload(request)
+    raw_recipient = data.get("recipient_email") or data.get("email") or ""
+    recipient_email = str(raw_recipient).strip()
+    smtp_status = EmailService.get_safe_status()
+    is_json = _is_json_requested(request)
+
+    def _render_html(
+        *,
+        status_code: int = status.HTTP_200_OK,
+        delivery_result: Optional[Dict[str, Any]] = None,
+        error_msg: Optional[str] = None,
+        success_msg: Optional[str] = None,
+        headers: Optional[Dict[str, str]] = None,
+    ):
+        return templates.TemplateResponse(
+            request=request,
+            name="admin/email_test.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "user": current_admin,
+                "csrf_token": current_admin.get("csrf_token"),
+                "smtp_status": smtp_status,
+                "cooldown_seconds": email_test_rate_limiter.cooldown_seconds,
+                "recipient_email": recipient_email,
+                "delivery_result": delivery_result,
+                "error": error_msg,
+                "success": success_msg,
+            },
+            status_code=status_code,
+            headers=headers,
+        )
+
+    # 1. Validate recipient email address before consuming rate-limit quota
+    if not EmailService.validate_recipient_email(recipient_email):
+        err_msg = "Lütfen geçerli bir alıcı e-posta adresi giriniz."
+        if is_json:
+            return JSONResponse(
+                content={"status": "error", "detail": err_msg, "smtp_status": smtp_status},
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        return _render_html(status_code=status.HTTP_400_BAD_REQUEST, error_msg=err_msg)
+
+    # 2. Enforce per-admin rate limit / cooldown protection
+    admin_key = current_admin.get("user_id") or current_admin.get("id") or current_admin.get("email") or "admin"
+    allowed, retry_after = email_test_rate_limiter.check_and_record(admin_key)
+    if not allowed:
+        err_msg = (
+            f"Çok sık test e-postası gönderimi engellendi. "
+            f"Lütfen {retry_after} saniye sonra tekrar deneyiniz."
+        )
+        rate_headers = {"Retry-After": str(retry_after)}
+        delivery_info = {
+            "state": "rate_limited",
+            "success": False,
+            "skipped": False,
+            "recipient": recipient_email,
+            "subject": "Alumni Tracking System - Test Email",
+            "retry_after": retry_after,
+            "message": err_msg,
+        }
+        if is_json:
+            return JSONResponse(
+                content={
+                    "status": "error",
+                    "detail": err_msg,
+                    "retry_after": retry_after,
+                    "delivery_result": delivery_info,
+                },
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers=rate_headers,
+            )
+        return _render_html(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            delivery_result=delivery_info,
+            error_msg=err_msg,
+            headers=rate_headers,
+        )
+
+    # 3. Trigger clearly identifiable test email via existing EmailService
+    triggered_by = current_admin.get("name") or current_admin.get("email") or "Admin"
+    result, metadata = EmailService.send_test_email(
+        to_email=recipient_email,
+        triggered_by=triggered_by,
+    )
+
+    if result.success:
+        if metadata.get("is_mailtrap_sandbox"):
+            summary_msg = (
+                "Test e-postası Mailtrap Sandbox SMTP sunucusuna başarıyla iletildi. "
+                "Mesajı gerçek alıcı gelen kutusu yerine Mailtrap kontrol panelindeki Sandbox gelen kutusunda görüntüleyebilirsiniz."
+            )
+        else:
+            summary_msg = "Test e-postası SMTP sunucusuna başarıyla iletildi."
+        delivery_info = {
+            "state": "sent",
+            "success": True,
+            "skipped": False,
+            "recipient": result.recipient,
+            "subject": result.subject,
+            "test_id": metadata["test_id"],
+            "sent_at_utc": metadata["sent_at_utc"],
+            "is_mailtrap_sandbox": metadata["is_mailtrap_sandbox"],
+            "message": summary_msg,
+            "error": None,
+        }
+        if is_json:
+            return JSONResponse(
+                jsonable_encoder(
+                    {
+                        "status": "success",
+                        "message": summary_msg,
+                        "delivery_result": delivery_info,
+                        "smtp_status": smtp_status,
+                    }
+                ),
+                status_code=status.HTTP_200_OK,
+            )
+        return _render_html(
+            status_code=status.HTTP_200_OK,
+            delivery_result=delivery_info,
+            success_msg=summary_msg,
+        )
+
+    if result.skipped:
+        skip_msg = result.error or "SMTP yapılandırması eksik veya devre dışı olduğu için gönderim atlandı."
+        delivery_info = {
+            "state": "skipped",
+            "success": False,
+            "skipped": True,
+            "recipient": result.recipient,
+            "subject": result.subject,
+            "test_id": metadata["test_id"],
+            "sent_at_utc": metadata["sent_at_utc"],
+            "is_mailtrap_sandbox": metadata["is_mailtrap_sandbox"],
+            "message": skip_msg,
+            "error": result.error,
+        }
+        if is_json:
+            return JSONResponse(
+                jsonable_encoder(
+                    {
+                        "status": "skipped",
+                        "message": skip_msg,
+                        "delivery_result": delivery_info,
+                        "smtp_status": smtp_status,
+                    }
+                ),
+                status_code=status.HTTP_200_OK,
+            )
+        return _render_html(
+            status_code=status.HTTP_200_OK,
+            delivery_result=delivery_info,
+        )
+
+    fail_msg = result.error or "SMTP sunucusuna bağlanırken bir hata oluştu."
+    delivery_info = {
+        "state": "failed",
+        "success": False,
+        "skipped": False,
+        "recipient": result.recipient,
+        "subject": result.subject,
+        "test_id": metadata["test_id"],
+        "sent_at_utc": metadata["sent_at_utc"],
+        "is_mailtrap_sandbox": metadata["is_mailtrap_sandbox"],
+        "message": fail_msg,
+        "error": result.error,
+    }
+    if is_json:
+        return JSONResponse(
+            jsonable_encoder(
+                {
+                    "status": "error",
+                    "message": fail_msg,
+                    "delivery_result": delivery_info,
+                    "smtp_status": smtp_status,
+                }
+            ),
+            status_code=status.HTTP_502_BAD_GATEWAY,
+        )
+    return _render_html(
+        status_code=status.HTTP_200_OK,
+        delivery_result=delivery_info,
+        error_msg=fail_msg,
     )

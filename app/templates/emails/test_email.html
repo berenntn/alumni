@@ -1,0 +1,39 @@
+{% extends "emails/base_email.html" %}
+
+{% block subject %}{{ subject }}{% endblock %}
+
+{% block content %}
+<h2 style="margin:0 0 12px 0;font-size:18px;color:#0f2744;">
+  SMTP Test E-postası
+</h2>
+
+<p style="margin:0 0 16px 0;">
+  Bu mesaj, <strong>{{ app_title_tr }}</strong> yönetim panelindeki e-posta test aracı kullanılarak SMTP bağlantısını doğrulamak amacıyla gönderilmiştir.
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin:20px 0;">
+  <tr>
+    <td style="padding:16px 20px;font-size:14px;line-height:1.75;color:#334155;">
+      <div><strong>Test Kimliği (Test ID):</strong> <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;font-family:monospace;">{{ test_id }}</code></div>
+      <div><strong>Gönderim Zamanı (UTC):</strong> {{ sent_at_utc }}</div>
+      <div><strong>Alıcı Adresi:</strong> {{ recipient_email }}</div>
+      {% if smtp_host %}
+      <div><strong>SMTP Sunucu:</strong> {{ smtp_host }}:{{ smtp_port }} ({{ encryption_mode }})</div>
+      {% endif %}
+      {% if triggered_by %}
+      <div><strong>Tetikleyen Yönetici:</strong> {{ triggered_by }}</div>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+
+{% if is_mailtrap_sandbox %}
+<div style="background-color:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:12px 16px;font-size:13px;color:#92400e;margin:16px 0;">
+  <strong>Mailtrap Sandbox Notu:</strong> Bu mesaj Mailtrap Email Testing Sandbox ortamına iletilmiştir. Mesaj gerçek dış alıcılara teslim edilmez; yalnızca Mailtrap kontrol panelindeki Sandbox gelen kutusunda görüntülenir.
+</div>
+{% endif %}
+
+<p style="margin:16px 0 0 0;font-size:13px;color:#64748b;">
+  Bu test e-postasını görebiliyorsanız uygulamanın SMTP bağlantısı ve şablon oluşturma altyapısı doğru şekilde çalışmaktadır.
+</p>
+{% endblock %}

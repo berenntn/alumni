@@ -13,14 +13,19 @@ Design principles:
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from email.message import EmailMessage
 from email.utils import formataddr
 import logging
+import math
 from pathlib import Path
 import re
+import secrets
 import smtplib
 import ssl
-from typing import Any, Dict, List, Optional, Sequence, Union
+import threading
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from jinja2 import Environment, FileSystemLoader, TemplateError, select_autoescape
 
@@ -32,6 +37,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 
 EMAIL_PATTERN = re.compile(r"^[^@\s\r\n]+@[^@\s\r\n]+\.[^@\s\r\n]+$")
+MAX_EMAIL_LENGTH = 254
 
 
 class EmailDeliveryError(Exception):
@@ -43,7 +49,7 @@ class SMTPConfig:
     """Immutable SMTP transport configuration with secret-safe representation."""
 
     host: Optional[str] = None
-    port: int = 587
+    port: Optional[int] = 587
     username: Optional[str] = None
     password: Optional[str] = field(default=None, repr=False)
     from_email: Optional[str] = None
@@ -66,13 +72,35 @@ class SMTPConfig:
         )
 
     @property
+    def has_valid_port(self) -> bool:
+        """Returns True if port is an integer within valid TCP port range (1-65535)."""
+        return isinstance(self.port, int) and not isinstance(self.port, bool) and 1 <= self.port <= 65535
+
+    @property
     def is_configured(self) -> bool:
-        """Returns True if mailing is enabled and required host/sender settings are present."""
+        """Returns True if mailing is enabled and required host/port/sender settings are valid."""
+        from_email = (self.from_email or "").strip()
         return bool(
             self.enabled
             and (self.host or "").strip()
-            and (self.from_email or "").strip()
+            and self.has_valid_port
+            and _validate_email_address(from_email)
         )
+
+    @property
+    def is_mailtrap_sandbox(self) -> bool:
+        """Returns True when configured host points to Mailtrap Email Testing Sandbox."""
+        host = (self.host or "").strip().lower()
+        return "mailtrap.io" in host and ("sandbox" in host or "smtp.mailtrap.io" in host)
+
+    @property
+    def encryption_mode(self) -> str:
+        """Returns a human-readable summary of the active TLS/SSL transport mode."""
+        if self.use_ssl:
+            return "SSL/TLS (Implicit)"
+        if self.use_tls:
+            return "STARTTLS"
+        return "None (Plain)"
 
     @classmethod
     def from_settings(cls, app_settings: Settings = settings) -> "SMTPConfig":
@@ -117,8 +145,10 @@ def _normalize_recipients(
 
 
 def _validate_email_address(address: str) -> bool:
-    """Validates basic email format and rejects CR/LF header injection characters."""
-    if not address or "\r" in address or "\n" in address:
+    """Validates basic email format, length, and rejects CR/LF header injection characters."""
+    if not isinstance(address, str):
+        return False
+    if not address or len(address) > MAX_EMAIL_LENGTH or "\r" in address or "\n" in address:
         return False
     return bool(EMAIL_PATTERN.match(address))
 
@@ -433,6 +463,7 @@ class EmailService:
     ) -> None:
         """Opens the SMTP or SMTP_SSL connection, negotiates TLS/auth, and transmits."""
         assert cfg.host is not None
+        assert cfg.port is not None
         assert cfg.from_email is not None
 
         if cfg.use_ssl:
@@ -651,19 +682,179 @@ class EmailService:
         )
 
 
+    @staticmethod
+    def validate_recipient_email(address: Optional[str]) -> bool:
+        """Validates a single recipient email address safely."""
+        if not address or not isinstance(address, str):
+            return False
+        return _validate_email_address(address.strip())
+
+    @classmethod
+    def get_safe_status(cls, config: Optional[SMTPConfig] = None) -> Dict[str, Any]:
+        """Returns non-sensitive SMTP configuration status for admin diagnostics.
+
+        Guarantees that SMTP_USERNAME, SMTP_PASSWORD, and other secrets are NEVER included.
+        """
+        cfg = config if config is not None else SMTPConfig.from_settings(settings)
+        return {
+            "enabled": bool(cfg.enabled),
+            "configured": bool(cfg.is_configured),
+            "host": cfg.host,
+            "port": cfg.port,
+            "has_valid_port": bool(cfg.has_valid_port),
+            "from_email": cfg.from_email,
+            "from_name": cfg.from_name,
+            "use_tls": bool(cfg.use_tls),
+            "use_ssl": bool(cfg.use_ssl),
+            "encryption_mode": cfg.encryption_mode,
+            "auth_configured": bool(cfg.username and cfg.password),
+            "is_mailtrap_sandbox": bool(cfg.is_mailtrap_sandbox),
+            "test_mode_suppressed": bool(cfg.suppress_send),
+        }
+
+    @classmethod
+    def send_test_email(
+        cls,
+        to_email: str,
+        triggered_by: Optional[str] = None,
+        config: Optional[SMTPConfig] = None,
+    ) -> Tuple[EmailResult, Dict[str, Any]]:
+        """Sends a clearly identifiable admin SMTP test email (HTML + plain text).
+
+        Returns:
+            Tuple of (EmailResult, metadata_dict) containing test_id, sent_at_utc, subject,
+            recipient, and is_mailtrap_sandbox flag (no credentials or secrets).
+        """
+        cfg = config if config is not None else SMTPConfig.from_settings(settings)
+        clean_recipient = (to_email or "").strip()
+        subject = "Alumni Tracking System - Test Email"
+        test_id = f"TEST-{secrets.token_hex(4).upper()}"
+        sent_at_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+        metadata: Dict[str, Any] = {
+            "test_id": test_id,
+            "sent_at_utc": sent_at_utc,
+            "subject": subject,
+            "recipient": clean_recipient,
+            "is_mailtrap_sandbox": bool(cfg.is_mailtrap_sandbox),
+        }
+
+        context = {
+            "subject": subject,
+            "test_id": test_id,
+            "sent_at_utc": sent_at_utc,
+            "recipient_email": clean_recipient,
+            "smtp_host": cfg.host,
+            "smtp_port": cfg.port,
+            "encryption_mode": cfg.encryption_mode,
+            "is_mailtrap_sandbox": bool(cfg.is_mailtrap_sandbox),
+            "triggered_by": triggered_by,
+        }
+
+        result = cls.send_templated_email(
+            to_email=clean_recipient,
+            subject=subject,
+            html_template="emails/test_email.html",
+            text_template="emails/test_email.txt",
+            context=context,
+            config=cfg,
+        )
+        return result, metadata
+
+
+class EmailTestRateLimiter:
+    """Thread-safe per-admin rate limiter protecting the admin email test endpoint.
+
+    Enforces:
+    - Minimum cooldown between consecutive test sends (default: settings.EMAIL_TEST_COOLDOWN_SECONDS).
+    - Maximum number of sends within a rolling time window (default: 5 sends per 5 minutes).
+    """
+
+    def __init__(
+        self,
+        cooldown_seconds: Optional[int] = None,
+        max_per_window: int = 5,
+        window_seconds: int = 300,
+    ) -> None:
+        self._cooldown_seconds = cooldown_seconds
+        self._max_per_window = max_per_window
+        self._window_seconds = window_seconds
+        self._history: Dict[str, List[float]] = {}
+        self._lock = threading.Lock()
+
+    @property
+    def cooldown_seconds(self) -> int:
+        if self._cooldown_seconds is not None:
+            return self._cooldown_seconds
+        return settings.EMAIL_TEST_COOLDOWN_SECONDS
+
+    def check_and_record(
+        self,
+        key: Union[int, str],
+        now: Optional[float] = None,
+    ) -> Tuple[bool, int]:
+        """Checks whether a test send is permitted and records the attempt if allowed.
+
+        Args:
+            key: Unique caller identifier (e.g., admin user ID).
+            now: Optional monotonic/epoch timestamp override (useful for deterministic testing).
+
+        Returns:
+            Tuple of (allowed: bool, retry_after_seconds: int).
+        """
+        bucket_key = str(key)
+        current_time = now if now is not None else time.monotonic()
+        cooldown = max(0, self.cooldown_seconds)
+
+        with self._lock:
+            timestamps = [
+                ts
+                for ts in self._history.get(bucket_key, [])
+                if (current_time - ts) < self._window_seconds
+            ]
+
+            if timestamps and cooldown > 0:
+                elapsed_since_last = current_time - timestamps[-1]
+                if elapsed_since_last < cooldown:
+                    retry_after = max(1, math.ceil(cooldown - elapsed_since_last))
+                    self._history[bucket_key] = timestamps
+                    return False, retry_after
+
+            if len(timestamps) >= self._max_per_window:
+                oldest = timestamps[0]
+                retry_after = max(1, math.ceil(self._window_seconds - (current_time - oldest)))
+                self._history[bucket_key] = timestamps
+                return False, retry_after
+
+            timestamps.append(current_time)
+            self._history[bucket_key] = timestamps
+            return True, 0
+
+    def reset(self) -> None:
+        """Clears all recorded rate-limit state (primarily for test isolation)."""
+        with self._lock:
+            self._history.clear()
+
+
+email_test_rate_limiter = EmailTestRateLimiter()
+
 # Standalone function aliases for direct import
 send_email = EmailService.send_email
 send_templated_email = EmailService.send_templated_email
 send_welcome_email = EmailService.send_welcome_email
 send_notification_email = EmailService.send_notification_email
+send_test_email = EmailService.send_test_email
 
 __all__ = [
     "EmailDeliveryError",
     "EmailResult",
     "EmailService",
+    "EmailTestRateLimiter",
     "SMTPConfig",
+    "email_test_rate_limiter",
     "send_email",
     "send_notification_email",
     "send_templated_email",
+    "send_test_email",
     "send_welcome_email",
 ]
