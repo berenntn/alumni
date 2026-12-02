@@ -120,10 +120,13 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 async def global_exception_handler(request: Request, exc: Exception):
     """Catches all unexpected 5xx errors, logs full traceback, and returns safe responses."""
+    from app.core.sentry import capture_exception_safely
+
     logger.error(
         f"Unhandled server error during {request.method} {request.url.path}: {exc}",
         exc_info=True,
     )
+    capture_exception_safely(exc)
 
     if _is_api_request(request):
         return JSONResponse(

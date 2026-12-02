@@ -7,8 +7,20 @@ In subsequent stages, Alumni, Department, Education, and Career models will be r
 
 from app.core.database import Base
 from app.models.announcement import Announcement, AnnouncementDB
+from app.models.auth_token import EmailVerificationTokenDB, PasswordResetTokenDB
 from app.models.user import User
 from app.models.user_db import UserDB
 from app.models.job_posting import JobPosting, JobPostingDB
 
-__all__ = ["ApplicationDB", "Announcement", "AnnouncementDB", "Base", "User", "JobPosting", "JobPostingDB", "UserDB"]
+__all__ = [
+    "ApplicationDB",
+    "Announcement",
+    "AnnouncementDB",
+    "Base",
+    "EmailVerificationTokenDB",
+    "PasswordResetTokenDB",
+    "User",
+    "JobPosting",
+    "JobPostingDB",
+    "UserDB",
+]

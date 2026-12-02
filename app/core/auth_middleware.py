@@ -54,6 +54,14 @@ PUBLIC_STATE_CHANGING_PATHS: Set[str] = {
     "/api/register",
     "/logout",
     "/api/logout",
+    "/verify-email",
+    "/api/verify-email",
+    "/resend-verification",
+    "/api/resend-verification",
+    "/forgot-password",
+    "/api/forgot-password",
+    "/reset-password",
+    "/api/reset-password",
 }
 
 
@@ -70,7 +78,7 @@ def is_route_protected(path: str, method: str = "GET") -> bool:
         return False
 
     # State-changing methods (POST, PUT, PATCH, DELETE):
-    # Require authentication unless explicitly exempted (login, register, logout)
+    # Require authentication unless explicitly exempted (login, register, logout, verification, password reset)
     if norm_path in PUBLIC_STATE_CHANGING_PATHS:
         return False
 
@@ -114,7 +122,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         if session_token:
             session_data = SessionService.get_session(session_token)
             if session_data:
-                # Valid session token found; synchronize role and attributes from PostgreSQL
+                # Valid session token found; synchronize role, verification status, and attributes from PostgreSQL
                 user_id = session_data.get("user_id")
                 email = session_data.get("email", "")
 
@@ -128,6 +136,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                                 UserDB.role,
                                 UserDB.department,
                                 UserDB.graduation_year,
+                                UserDB.is_verified,
                             )
                             .filter(
                                 or_(
@@ -148,6 +157,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                             "email": user_record.email,
                             "department": user_record.department,
                             "graduation_year": user_record.graduation_year,
+                            "is_verified": bool(user_record.is_verified),
                         }
                     else:
                         # User was deleted from database; invalidate session
@@ -192,6 +202,38 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                 status_code=status.HTTP_303_SEE_OTHER,
             )
             if session_invalid_or_expired and has_cookie:
+                response.delete_cookie(
+                    key=settings.SESSION_COOKIE_NAME,
+                    path="/",
+                    httponly=True,
+                    samesite="lax",
+                    secure=settings.session_cookie_secure,
+                )
+            return response
+
+        # Enforce Email Verification on all protected authenticated features (defense-in-depth)
+        if (
+            route_protected
+            and request.state.user is not None
+            and not bool(request.state.user.get("is_verified", True))
+        ):
+            logger.warning(
+                f"Unverified user '{request.state.user.get('email')}' blocked from protected route '{method} {path}'."
+            )
+            if has_bearer or is_json_preferred(request):
+                return JSONResponse(
+                    content={
+                        "detail": "Bu özelliğe erişebilmek için önce e-posta adresinizi doğrulamanız gerekiyor.",
+                    },
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+            response = RedirectResponse(
+                url="/login?notice=Devam+etmek+için+lütfen+e-posta+adresinizi+doğrulayın.",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+            if session_token:
+                SessionService.delete_session(session_token)
+            if has_cookie:
                 response.delete_cookie(
                     key=settings.SESSION_COOKIE_NAME,
                     path="/",

@@ -17,6 +17,7 @@ from app.core.security import hash_password
 from app.models.user_db import UserDB
 from app.schemas.auth_schemas import UserRegisterRequest
 from app.services.email_service import EmailService
+from app.services.email_verification_service import EmailVerificationService
 from app.services.user_service import UserService
 
 logger = logging.getLogger("app.services.registration")
@@ -51,7 +52,7 @@ class RegistrationService:
             **kwargs: Extra parameters (safely filtered; roles are never accepted from clients).
 
         Returns:
-            Dictionary containing public user details (id, name, email, department, graduation_year, role).
+            Dictionary containing public user details (id, name, email, department, graduation_year, role, is_verified).
 
         Raises:
             ValueError: If input validation fails or email already exists.
@@ -122,7 +123,7 @@ class RegistrationService:
         hashed_pw = hash_password(validated.password)
 
         # Step 6: Create and persist UserDB record in PostgreSQL
-        # Security: Force safe default role 'alumnus' on server side
+        # Security: Force safe default role 'alumnus' and require email verification on server side
         db_user = UserDB(
             name=validated.name,
             email=normalized_email,
@@ -130,6 +131,8 @@ class RegistrationService:
             graduation_year=validated.graduation_year,
             hashed_password=hashed_pw,
             role="alumnus",
+            is_verified=False,
+            verified_at=None,
             created_at=datetime.utcnow(),
         )
 
@@ -145,6 +148,7 @@ class RegistrationService:
                 "department": db_user.department,
                 "graduation_year": db_user.graduation_year,
                 "role": db_user.role,
+                "is_verified": False,
             }
 
         # Step 7: Mirror record in UserService to ensure consistent in-memory state
@@ -157,17 +161,17 @@ class RegistrationService:
             role=user_dict["role"],
         )
 
-        # Step 8: Send non-blocking registration confirmation email (gracefully skipped if SMTP unconfigured)
+        # Step 8: Issue single-use verification token and send verification email (non-destructive on SMTP failure)
         try:
-            EmailService.send_welcome_email(user_dict)
+            EmailVerificationService.send_verification_for_user(user_dict)
         except Exception as exc:
             logger.error(
-                "Unexpected error while triggering welcome email for user ID %s: %s",
+                "Unexpected error while triggering verification email for user ID %s: %s",
                 user_dict.get("id"),
                 exc.__class__.__name__,
             )
 
-        # Step 9: Return safe user dictionary (no credentials exposed)
+        # Step 9: Return safe user dictionary (no credentials or raw tokens exposed)
         return user_dict
 
 

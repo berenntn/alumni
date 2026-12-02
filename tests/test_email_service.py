@@ -456,7 +456,7 @@ class TestEmailErrorsAndSecurity(unittest.TestCase):
 
 
 class TestRegistrationEmailIntegration(unittest.TestCase):
-    """Tests verifying non-blocking registration confirmation email behavior."""
+    """Tests verifying non-blocking registration verification email behavior."""
 
     def setUp(self):
         clear_users()
@@ -468,13 +468,13 @@ class TestRegistrationEmailIntegration(unittest.TestCase):
         with get_db_session() as db:
             db.query(UserDB).delete()
 
-    @patch("app.services.registration_service.EmailService.send_welcome_email")
-    def test_registration_triggers_welcome_email(self, mock_send_welcome):
-        mock_send_welcome.return_value = EmailResult(
+    @patch("app.services.email_verification_service.EmailService.send_verification_email")
+    def test_registration_triggers_verification_email(self, mock_send_verification):
+        mock_send_verification.return_value = EmailResult(
             success=True,
             skipped=False,
             recipient="new.alumnus@example.com",
-            subject="Hoş Geldiniz",
+            subject="E-posta Adresinizi Doğrulayın",
         )
 
         user = RegistrationService.register_user(
@@ -488,15 +488,18 @@ class TestRegistrationEmailIntegration(unittest.TestCase):
 
         self.assertEqual(user["email"], "new.alumnus@example.com")
         self.assertEqual(user["role"], "alumnus")
-        mock_send_welcome.assert_called_once()
-        called_user = mock_send_welcome.call_args.args[0]
+        self.assertFalse(user["is_verified"])
+        mock_send_verification.assert_called_once()
+        called_user = mock_send_verification.call_args.kwargs["user"]
+        verification_url = mock_send_verification.call_args.kwargs["verification_url"]
         self.assertEqual(called_user["email"], "new.alumnus@example.com")
+        self.assertIn("/verify-email?token=", verification_url)
         self.assertNotIn("password", called_user)
         self.assertNotIn("hashed_password", called_user)
 
-    @patch("app.services.registration_service.EmailService.send_welcome_email")
-    def test_registration_still_succeeds_if_welcome_email_raises(self, mock_send_welcome):
-        mock_send_welcome.side_effect = RuntimeError("SMTP transport crashed")
+    @patch("app.services.email_verification_service.EmailService.send_verification_email")
+    def test_registration_still_succeeds_if_verification_email_raises(self, mock_send_verification):
+        mock_send_verification.side_effect = RuntimeError("SMTP transport crashed")
 
         with self.assertLogs("app.services.registration", level=logging.ERROR):
             user = RegistrationService.register_user(
@@ -510,6 +513,7 @@ class TestRegistrationEmailIntegration(unittest.TestCase):
 
         self.assertEqual(user["email"], "mehmet.demir@example.com")
         self.assertEqual(user["role"], "alumnus")
+        self.assertFalse(user["is_verified"])
 
 
 if __name__ == "__main__":

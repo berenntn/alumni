@@ -133,11 +133,31 @@ class CSRFProtectionMiddleware(BaseHTTPMiddleware):
         body_bytes = await request.body()
         submitted_csrf = extract_csrf_token(request, body_bytes)
 
-        # 2. Login Form CSRF Validation (POST /login)
-        if request.url.path == "/login" and request.method == "POST":
-            # For the web login form, require valid login CSRF token
-            if not submitted_csrf or not validate_login_csrf_token(submitted_csrf):
-                logger.warning(f"Login CSRF validation failed on POST /login (token present: {bool(submitted_csrf)})")
+        # 2. Public Auth Form CSRF Validation (POST /login, /resend-verification, /forgot-password, /reset-password)
+        norm_path = request.url.path.rstrip("/") if request.url.path != "/" else "/"
+        public_csrf_form_paths = {
+            "/login": ("/login", "Giriş Sayfasına Dön"),
+            "/resend-verification": ("/resend-verification", "Doğrulama Sayfasına Dön"),
+            "/forgot-password": ("/forgot-password", "Şifre Sıfırlama Sayfasına Dön"),
+            "/reset-password": ("/forgot-password", "Yeni Sıfırlama Talebi Oluştur"),
+        }
+        if norm_path in public_csrf_form_paths and request.method == "POST":
+            is_valid_public_csrf = bool(submitted_csrf and validate_login_csrf_token(submitted_csrf))
+            is_valid_session_csrf = False
+            if not is_valid_public_csrf:
+                session_cookie = request.cookies.get(settings.SESSION_COOKIE_NAME)
+                if session_cookie:
+                    active_session = getattr(request.state, "user", None) or SessionService.get_session(session_cookie)
+                    if active_session:
+                        is_valid_session_csrf = validate_session_csrf_token(
+                            submitted_csrf,
+                            active_session.get("csrf_token"),
+                        )
+
+            if not (is_valid_public_csrf or is_valid_session_csrf):
+                logger.warning(
+                    f"Public form CSRF validation failed on POST {norm_path} (token present: {bool(submitted_csrf)})"
+                )
                 if _is_json_preferred(request):
                     return JSONResponse(
                         content={
@@ -146,6 +166,7 @@ class CSRFProtectionMiddleware(BaseHTTPMiddleware):
                         },
                         status_code=status.HTTP_403_FORBIDDEN,
                     )
+                back_href, back_label = public_csrf_form_paths[norm_path]
                 return HTMLResponse(
                     content=(
                         "<!DOCTYPE html><html lang='tr'><head><meta charset='utf-8'>"
@@ -155,11 +176,12 @@ class CSRFProtectionMiddleware(BaseHTTPMiddleware):
                         "h1{font-size:1.5rem;margin-bottom:0.75rem;color:#ff3b30;}p{font-size:0.95rem;color:#6e6e73;line-height:1.5;margin-bottom:1.5rem;}"
                         "a{display:inline-block;padding:0.6rem 1.4rem;background:#0071e3;color:#fff;text-decoration:none;border-radius:980px;font-weight:600;font-size:0.9rem;}</style></head>"
                         "<body><div class='box'><h1>CSRF Doğrulaması Başarısız</h1>"
-                        "<p>Güvenlik belirteci geçersiz veya oturum süresi dolmuş olabilir. Lütfen giriş sayfasına dönüp tekrar deneyin.</p>"
-                        "<a href='/login'>Giriş Sayfasına Dön</a></div></body></html>"
+                        "<p>Güvenlik belirteci geçersiz veya oturum süresi dolmuş olabilir. Lütfen sayfayı yenileyip tekrar deneyin.</p>"
+                        f"<a href='{back_href}'>{back_label}</a></div></body></html>"
                     ),
                     status_code=status.HTTP_403_FORBIDDEN,
                 )
+            return await call_next(request)
 
         # 3. Synchronizer CSRF Token Validation for Cookie-Authenticated Requests
         session_cookie = request.cookies.get(settings.SESSION_COOKIE_NAME)

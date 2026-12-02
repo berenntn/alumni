@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}E-posta Doğrulama | {{ app_title_tr }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .auth-status-section {
+    padding: 4rem 1.5rem 6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .auth-status-card {
+    background: #ffffff;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 500px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .status-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.25rem;
+  }
+
+  .status-icon-success {
+    background-color: rgba(52, 199, 89, 0.14);
+    color: #1b632c;
+  }
+
+  .status-icon-error {
+    background-color: rgba(255, 59, 48, 0.12);
+    color: var(--error);
+  }
+
+  .status-title {
+    font-family: var(--font-display);
+    font-size: var(--font-size-title-2);
+    font-weight: 700;
+    color: var(--carbon);
+    margin-bottom: 0.75rem;
+  }
+
+  .status-message {
+    font-size: var(--font-size-subhead);
+    color: var(--graphite);
+    line-height: 1.6;
+    margin-bottom: 1.75rem;
+  }
+
+  .status-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .btn-block {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0.85rem 1.5rem;
+    font-size: var(--font-size-subhead);
+    font-weight: 600;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="auth-status-section">
+  <div class="auth-status-card">
+    {% if verified %}
+      <div class="status-icon status-icon-success">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h1 class="status-title">E-posta Adresiniz Doğrulandı!</h1>
+      <p class="status-message">
+        {{ success_message or "Hesabınız başarıyla aktifleştirildi. Artık mezun portalına giriş yapabilirsiniz." }}
+      </p>
+      <div class="status-actions">
+        <a href="/login" class="btn btn-primary btn-pill btn-block">Giriş Yap</a>
+        <a href="/" class="btn btn-outline btn-pill btn-block">Ana Sayfaya Dön</a>
+      </div>
+    {% else %}
+      <div class="status-icon status-icon-error">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h1 class="status-title">Doğrulama Tamamlanamadı</h1>
+      <p class="status-message">
+        {{ error_message or "Doğrulama bağlantısı geçersiz veya süresi dolmuş olabilir." }}
+      </p>
+      <div class="status-actions">
+        <a href="/resend-verification" class="btn btn-primary btn-pill btn-block">Yeni Doğrulama E-postası Gönder</a>
+        <a href="/login" class="btn btn-outline btn-pill btn-block">Giriş Sayfasına Dön</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

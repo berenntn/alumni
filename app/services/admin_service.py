@@ -201,6 +201,7 @@ class AdminService:
                     "department": u.department,
                     "graduation_year": u.graduation_year,
                     "role": u.role,
+                    "is_verified": bool(u.is_verified),
                     "created_at": u.created_at,
                 }
                 for u in records

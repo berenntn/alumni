@@ -1290,6 +1290,38 @@ The application distinguishes between browser and API requests on 404 Not Found:
 - Error logs are written to `logs/error.log` using Python `logging.FileHandler`.
 - `.gitignore` includes `logs/` and `*.log` to guarantee that runtime logs are never committed to the repository.
 
+### 5. Optional Sentry Integration (FastAPI + Privacy Scrubbing)
+
+The application supports optional error monitoring via the official Sentry Python SDK (`sentry-sdk[fastapi]`) configured in `app/core/sentry.py` and initialized in `app/main.py`:
+
+| Environment Variable | Default | Description |
+| :--- | :--- | :--- |
+| `SENTRY_DSN` | *(unset)* | Sentry project DSN. When unset or empty, Sentry is completely disabled (zero overhead). |
+| `SENTRY_ENVIRONMENT` | `APP_ENV` | Logical environment tag reported to Sentry (e.g., `development`, `staging`, `production`). |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0.0` | Performance tracing sample rate (`0.0` to `1.0`). Disabled by default. |
+| `SENTRY_RELEASE` | `alumni-tracking-system@<version>` | Release identifier attached to events. |
+
+**Privacy & Data Scrubbing Guarantees:**
+- `send_default_pii=False` is strictly enforced on `sentry_sdk.init(...)`.
+- A recursive `before_send` hook (`sentry_before_send` in `app/core/sentry.py`) removes `event["user"]`, `request.cookies`, and redacts (`[Filtered]`) sensitive headers (`Authorization`, `Cookie`, `Set-Cookie`), request payloads, query parameters (`?token=...`), breadcrumbs, extra context, and exception stack-frame local variables containing passwords, session tokens, CSRF tokens, verification/reset tokens, SMTP credentials (`SMTP_USERNAME`, `SMTP_PASSWORD`), `SECRET_KEY`, or email addresses.
+- Automated tests never send network events to Sentry.
+
+### 6. Email Verification & Password Reset Security
+
+- **Email Verification (Stage 1):**
+  - Newly registered accounts (`POST /register`, `POST /api/register`) are stored with `is_verified=False` and receive an HTML + plain-text verification email containing a single-use, expiring verification link (`GET /verify-email?token=...`, `POST /api/verify-email`).
+  - Only SHA-256 token hashes are stored in PostgreSQL (`email_verification_tokens`); raw tokens are never stored or logged.
+  - Unverified accounts are blocked from logging in (`HTTP 403`) and blocked at middleware level (`AuthenticationMiddleware`) from accessing authenticated features, while pre-existing accounts and admin accounts remain preserved.
+  - Users can request a fresh link via `GET/POST /resend-verification` or `POST /api/resend-verification` (CSRF-protected web form, rate-limited, generic anti-enumeration response).
+- **Password Reset (Stage 2):**
+  - Users can request a reset link via `GET/POST /forgot-password` or `POST /api/forgot-password` (CSRF-protected web form, IP + email rate limiting with `HTTP 429` & `Retry-After`, generic anti-enumeration response).
+  - Passwords are **never** emailed; only a single-use, expiring reset link (`GET/POST /reset-password`, `POST /api/reset-password`) is sent via `EmailService` (Mailtrap-compatible SMTP).
+  - Consuming a reset token immediately invalidates the token, invalidates sibling unused tokens, updates the PBKDF2-HMAC-SHA256 password hash, and revokes all active sessions for that user.
+- **Configuration (`.env`):**
+  - `APP_BASE_URL=http://localhost:8000` (trusted base URL for email links; prevents Host header injection)
+  - `EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES=1440` (24 hours)
+  - `PASSWORD_RESET_TOKEN_EXPIRE_MINUTES=30` (30 minutes)
+
 ---
 
 ## Automated Test Results

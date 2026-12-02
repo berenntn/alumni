@@ -1,0 +1,16 @@
+Merhaba, {{ user_name }}!
+
+{{ app_title_tr }} ({{ app_name }}) platformuna kaydolduğunuz için teşekkür ederiz.
+Hesabınızı aktifleştirmek ve sisteme giriş yapabilmek için aşağıdaki doğrulama bağlantısını tarayıcınızda açınız:
+
+Doğrulama Bağlantısı: {{ verification_url }}
+
+Güvenlik Bilgisi:
+- Bu bağlantı {{ expires_label }} boyunca geçerlidir.
+- Bu bağlantı tek kullanımlıktır; doğrulama tamamlandıktan sonra geçersiz hale gelir.
+
+Eğer bu hesabı siz oluşturmadıysanız bu e-postayı güvenle yok sayabilirsiniz.
+
+---
+{{ app_title_tr }}
+Bu e-posta otomatik olarak gönderilmiştir.

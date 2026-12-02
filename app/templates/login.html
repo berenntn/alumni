@@ -206,7 +206,12 @@
 
         <!-- Password -->
         <div class="form-group">
-          <label for="password">Şifre</label>
+          <label for="password">
+            <span>Şifre</span>
+            <a href="/forgot-password" style="font-size: var(--font-size-caption-1); font-weight: 500; color: var(--apple-blue); text-decoration: none;">
+              Şifremi Unuttum
+            </a>
+          </label>
           <input
             type="password"
             id="password"
@@ -219,6 +224,14 @@
           <span class="field-error" id="passwordError">Lütfen şifrenizi giriniz.</span>
         </div>
       </div>
+
+      {% if show_resend_verification %}
+      <div style="margin-top: 1rem; text-align: center; font-size: var(--font-size-footnote);">
+        <a href="/resend-verification" style="color: var(--apple-blue); font-weight: 600; text-decoration: none;">
+          Doğrulama e-postasını yeniden gönder &rarr;
+        </a>
+      </div>
+      {% endif %}
 
       <div class="login-actions">
         <button type="submit" class="btn btn-primary btn-pill btn-block" id="loginBtn">

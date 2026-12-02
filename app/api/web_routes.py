@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -19,7 +20,15 @@ from app.models.announcement import AnnouncementDB
 from app.models.application import ApplicationDB
 from app.models.job_posting import JobPostingDB
 from app.services.admin_service import AdminService
-from app.services.auth_service import AuthService
+from app.services.auth_service import AuthService, EmailNotVerifiedError
+from app.services.email_verification_service import (
+    EmailVerificationService,
+    resend_verification_rate_limiter,
+)
+from app.services.password_reset_service import (
+    PasswordResetService,
+    password_reset_rate_limiter,
+)
 from app.services.registration_service import RegistrationService
 from app.services.session_service import SessionService
 
@@ -996,18 +1005,27 @@ async def get_register_page(request: Request):
     )
 
 
+def _get_client_ip(request: Request) -> str:
+    """Safely extracts client IP for rate-limiting keys."""
+    forwarded = request.headers.get("x-forwarded-for", "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip() or "unknown"
+    client = getattr(request, "client", None)
+    return getattr(client, "host", None) or "unknown"
+
+
 @web_router.post("/register")
 async def post_register_page(request: Request):
     """Handles alumni user registration form submissions and JSON requests."""
     form_data = await _extract_form_data(request)
 
     try:
-        registered = RegistrationService.register_user(form_data)
+        registered = await run_in_threadpool(RegistrationService.register_user, form_data)
         if _is_json_requested(request):
             return JSONResponse(
                 content={
                     "status": "success",
-                    "message": "Kullanıcı kaydı başarıyla oluşturuldu.",
+                    "message": "Kullanıcı kaydı başarıyla oluşturuldu. Lütfen e-posta adresinizi doğrulayın.",
                     "data": registered,
                 },
                 status_code=status.HTTP_201_CREATED,
@@ -1023,7 +1041,10 @@ async def post_register_page(request: Request):
                 "app_version": settings.APP_VERSION,
                 "form_data": {},
                 "error_message": None,
-                "success_message": "Kaydınız başarıyla tamamlandı! Giriş yapabilirsiniz.",
+                "success_message": (
+                    "Kaydınız başarıyla tamamlandı! Lütfen e-posta adresinize gönderilen "
+                    "doğrulama bağlantısına tıklayarak hesabınızı aktifleştirin."
+                ),
                 "registered_user": registered,
             },
             status_code=status.HTTP_200_OK,
@@ -1067,11 +1088,11 @@ async def api_register_user(request: Request):
     """REST API registration endpoint accepting JSON payload."""
     form_data = await _extract_form_data(request)
     try:
-        registered = RegistrationService.register_user(form_data)
+        registered = await run_in_threadpool(RegistrationService.register_user, form_data)
         return JSONResponse(
             content={
                 "status": "success",
-                "message": "Kullanıcı kaydı başarıyla oluşturuldu.",
+                "message": "Kullanıcı kaydı başarıyla oluşturuldu. Lütfen e-posta adresinizi doğrulayın.",
                 "data": registered,
             },
             status_code=status.HTTP_201_CREATED,
@@ -1084,6 +1105,444 @@ async def api_register_user(request: Request):
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
+
+
+# --------------------------------------------------------------------------
+# Stage 1: Email Verification & Resend Routes
+# --------------------------------------------------------------------------
+
+@web_router.get("/verify-email", response_class=HTMLResponse, summary="Verify Email Address")
+async def get_verify_email_page(request: Request):
+    """Validates a single-use email verification token from the query string."""
+    raw_token = request.query_params.get("token", "")
+    try:
+        verified_user = await run_in_threadpool(EmailVerificationService.verify_email_token, raw_token)
+        if _is_json_requested(request):
+            return JSONResponse(
+                content={
+                    "status": "success",
+                    "message": "E-posta adresiniz başarıyla doğrulandı.",
+                    "data": verified_user,
+                },
+                status_code=status.HTTP_200_OK,
+            )
+        return templates.TemplateResponse(
+            request=request,
+            name="verify_email.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "verified": True,
+                "success_message": "E-posta adresiniz başarıyla doğrulandı. Artık hesabınıza giriş yapabilirsiniz.",
+                "error_message": None,
+            },
+            status_code=status.HTTP_200_OK,
+        )
+    except ValueError as e:
+        err_msg = str(e)
+        if _is_json_requested(request):
+            return JSONResponse(
+                content={"status": "error", "message": err_msg},
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        return templates.TemplateResponse(
+            request=request,
+            name="verify_email.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "verified": False,
+                "success_message": None,
+                "error_message": err_msg,
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+@web_router.post("/api/verify-email", summary="Verify Email Address (API)")
+async def api_verify_email(request: Request):
+    """REST API endpoint validating and consuming an email verification token."""
+    payload = await _extract_form_data(request)
+    raw_token = payload.get("token", "")
+    try:
+        verified_user = await run_in_threadpool(EmailVerificationService.verify_email_token, str(raw_token))
+        return JSONResponse(
+            content={
+                "status": "success",
+                "message": "E-posta adresiniz başarıyla doğrulandı.",
+                "data": verified_user,
+            },
+            status_code=status.HTTP_200_OK,
+        )
+    except ValueError as e:
+        return JSONResponse(
+            content={"status": "error", "message": str(e)},
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+@web_router.get("/resend-verification", response_class=HTMLResponse, summary="Resend Verification Email Page")
+async def get_resend_verification_page(request: Request):
+    """Renders the CSRF-protected form to request a new email verification link."""
+    return templates.TemplateResponse(
+        request=request,
+        name="resend_verification.html",
+        context={
+            "app_name": settings.APP_NAME,
+            "app_title_tr": settings.APP_TITLE_TR,
+            "app_description": settings.APP_DESCRIPTION,
+            "app_version": settings.APP_VERSION,
+            "csrf_token": generate_login_csrf_token(),
+            "form_data": {},
+            "success_message": None,
+            "error_message": None,
+        },
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def _handle_resend_verification(request: Request, force_json: bool = False):
+    """Shared handler for web & API resend-verification with rate limiting and anti-enumeration."""
+    form_data = await _extract_form_data(request)
+    email = str(form_data.get("email", "")).strip()
+    is_json = force_json or _is_json_requested(request)
+
+    client_ip = _get_client_ip(request)
+    ip_allowed, ip_retry = resend_verification_rate_limiter.check_and_record(f"ip:{client_ip}")
+    if not ip_allowed:
+        err_msg = f"Çok sık doğrulama e-postası talebi gönderildi. Lütfen {ip_retry} saniye sonra tekrar deneyiniz."
+        headers = {"Retry-After": str(ip_retry)}
+        if is_json:
+            return JSONResponse(
+                content={"status": "error", "message": err_msg, "retry_after": ip_retry},
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers=headers,
+            )
+        return templates.TemplateResponse(
+            request=request,
+            name="resend_verification.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "csrf_token": generate_login_csrf_token(),
+                "form_data": {"email": email},
+                "success_message": None,
+                "error_message": err_msg,
+            },
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers=headers,
+        )
+
+    if email:
+        email_allowed, email_retry = resend_verification_rate_limiter.check_and_record(f"email:{email.lower()}")
+        if not email_allowed:
+            err_msg = f"Çok sık doğrulama e-postası talebi gönderildi. Lütfen {email_retry} saniye sonra tekrar deneyiniz."
+            headers = {"Retry-After": str(email_retry)}
+            if is_json:
+                return JSONResponse(
+                    content={"status": "error", "message": err_msg, "retry_after": email_retry},
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    headers=headers,
+                )
+            return templates.TemplateResponse(
+                request=request,
+                name="resend_verification.html",
+                context={
+                    "app_name": settings.APP_NAME,
+                    "app_title_tr": settings.APP_TITLE_TR,
+                    "app_description": settings.APP_DESCRIPTION,
+                    "app_version": settings.APP_VERSION,
+                    "csrf_token": generate_login_csrf_token(),
+                    "form_data": {"email": email},
+                    "success_message": None,
+                    "error_message": err_msg,
+                },
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers=headers,
+            )
+
+    try:
+        result = await run_in_threadpool(EmailVerificationService.resend_verification_email, email)
+        if is_json:
+            return JSONResponse(content=result, status_code=status.HTTP_200_OK)
+        return templates.TemplateResponse(
+            request=request,
+            name="resend_verification.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "csrf_token": generate_login_csrf_token(),
+                "form_data": {},
+                "success_message": result["message"],
+                "error_message": None,
+            },
+            status_code=status.HTTP_200_OK,
+        )
+    except ValueError as e:
+        err_msg = str(e)
+        if is_json:
+            return JSONResponse(
+                content={"status": "error", "message": err_msg},
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        return templates.TemplateResponse(
+            request=request,
+            name="resend_verification.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "csrf_token": generate_login_csrf_token(),
+                "form_data": {"email": email},
+                "success_message": None,
+                "error_message": err_msg,
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+@web_router.post("/resend-verification", summary="Resend Verification Email")
+async def post_resend_verification_page(request: Request):
+    """Handles CSRF-protected web form submissions to resend verification emails."""
+    return await _handle_resend_verification(request, force_json=False)
+
+
+@web_router.post("/api/resend-verification", summary="Resend Verification Email (API)")
+async def api_resend_verification(request: Request):
+    """REST API endpoint to resend a verification email with generic anti-enumeration response."""
+    return await _handle_resend_verification(request, force_json=True)
+
+
+# --------------------------------------------------------------------------
+# Stage 2: Password Reset Routes (Forgot Password & Reset Password)
+# --------------------------------------------------------------------------
+
+@web_router.get("/forgot-password", response_class=HTMLResponse, summary="Forgot Password Page")
+async def get_forgot_password_page(request: Request):
+    """Renders the CSRF-protected Forgot Password page."""
+    return templates.TemplateResponse(
+        request=request,
+        name="forgot_password.html",
+        context={
+            "app_name": settings.APP_NAME,
+            "app_title_tr": settings.APP_TITLE_TR,
+            "app_description": settings.APP_DESCRIPTION,
+            "app_version": settings.APP_VERSION,
+            "csrf_token": generate_login_csrf_token(),
+            "form_data": {},
+            "success_message": None,
+            "error_message": None,
+        },
+        status_code=status.HTTP_200_OK,
+    )
+
+
+async def _handle_forgot_password(request: Request, force_json: bool = False):
+    """Shared handler for web & API forgot-password with IP + email rate limiting and anti-enumeration."""
+    form_data = await _extract_form_data(request)
+    email = str(form_data.get("email", "")).strip()
+    is_json = force_json or _is_json_requested(request)
+
+    client_ip = _get_client_ip(request)
+    ip_allowed, ip_retry = password_reset_rate_limiter.check_and_record(f"ip:{client_ip}")
+    if not ip_allowed:
+        err_msg = f"Çok sık şifre sıfırlama talebi gönderildi. Lütfen {ip_retry} saniye sonra tekrar deneyiniz."
+        headers = {"Retry-After": str(ip_retry)}
+        if is_json:
+            return JSONResponse(
+                content={"status": "error", "message": err_msg, "retry_after": ip_retry},
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers=headers,
+            )
+        return templates.TemplateResponse(
+            request=request,
+            name="forgot_password.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "csrf_token": generate_login_csrf_token(),
+                "form_data": {"email": email},
+                "success_message": None,
+                "error_message": err_msg,
+            },
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            headers=headers,
+        )
+
+    if email:
+        email_allowed, email_retry = password_reset_rate_limiter.check_and_record(f"email:{email.lower()}")
+        if not email_allowed:
+            err_msg = f"Çok sık şifre sıfırlama talebi gönderildi. Lütfen {email_retry} saniye sonra tekrar deneyiniz."
+            headers = {"Retry-After": str(email_retry)}
+            if is_json:
+                return JSONResponse(
+                    content={"status": "error", "message": err_msg, "retry_after": email_retry},
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    headers=headers,
+                )
+            return templates.TemplateResponse(
+                request=request,
+                name="forgot_password.html",
+                context={
+                    "app_name": settings.APP_NAME,
+                    "app_title_tr": settings.APP_TITLE_TR,
+                    "app_description": settings.APP_DESCRIPTION,
+                    "app_version": settings.APP_VERSION,
+                    "csrf_token": generate_login_csrf_token(),
+                    "form_data": {"email": email},
+                    "success_message": None,
+                    "error_message": err_msg,
+                },
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers=headers,
+            )
+
+    try:
+        result = await run_in_threadpool(PasswordResetService.request_password_reset, email)
+        if is_json:
+            return JSONResponse(content=result, status_code=status.HTTP_200_OK)
+        return templates.TemplateResponse(
+            request=request,
+            name="forgot_password.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "csrf_token": generate_login_csrf_token(),
+                "form_data": {},
+                "success_message": result["message"],
+                "error_message": None,
+            },
+            status_code=status.HTTP_200_OK,
+        )
+    except ValueError as e:
+        err_msg = str(e)
+        if is_json:
+            return JSONResponse(
+                content={"status": "error", "message": err_msg},
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        return templates.TemplateResponse(
+            request=request,
+            name="forgot_password.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "csrf_token": generate_login_csrf_token(),
+                "form_data": {"email": email},
+                "success_message": None,
+                "error_message": err_msg,
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+@web_router.post("/forgot-password", summary="Request Password Reset")
+async def post_forgot_password_page(request: Request):
+    """Handles CSRF-protected web form submissions for password reset requests."""
+    return await _handle_forgot_password(request, force_json=False)
+
+
+@web_router.post("/api/forgot-password", summary="Request Password Reset (API)")
+async def api_forgot_password(request: Request):
+    """REST API endpoint initiating password reset with generic anti-enumeration response."""
+    return await _handle_forgot_password(request, force_json=True)
+
+
+@web_router.get("/reset-password", response_class=HTMLResponse, summary="Reset Password Page")
+async def get_reset_password_page(request: Request):
+    """Renders the CSRF-protected Reset Password form when a valid token is supplied."""
+    raw_token = request.query_params.get("token", "").strip()
+    token_valid = await run_in_threadpool(PasswordResetService.validate_reset_token, raw_token)
+    error_message = None if token_valid else "Şifre sıfırlama bağlantısı geçersiz, kullanılmış veya süresi dolmuş."
+    status_code = status.HTTP_200_OK if token_valid else status.HTTP_400_BAD_REQUEST
+    return templates.TemplateResponse(
+        request=request,
+        name="reset_password.html",
+        context={
+            "app_name": settings.APP_NAME,
+            "app_title_tr": settings.APP_TITLE_TR,
+            "app_description": settings.APP_DESCRIPTION,
+            "app_version": settings.APP_VERSION,
+            "csrf_token": generate_login_csrf_token(),
+            "token": raw_token if token_valid else "",
+            "token_valid": token_valid,
+            "error_message": error_message,
+        },
+        status_code=status_code,
+    )
+
+
+async def _handle_reset_password(request: Request, force_json: bool = False):
+    """Shared handler for web & API password reset token consumption."""
+    form_data = await _extract_form_data(request)
+    raw_token = str(form_data.get("token", "")).strip()
+    new_password = str(form_data.get("new_password", ""))
+    confirm_password = str(form_data.get("confirm_password", ""))
+    is_json = force_json or _is_json_requested(request)
+
+    try:
+        result = await run_in_threadpool(
+            PasswordResetService.reset_password,
+            raw_token,
+            new_password,
+            confirm_password,
+        )
+        if is_json:
+            return JSONResponse(content=result, status_code=status.HTTP_200_OK)
+        return RedirectResponse(
+            url="/login?notice=Şifreniz+başarıyla+güncellendi.+Yeni+şifrenizle+giriş+yapabilirsiniz.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    except ValueError as e:
+        err_msg = str(e)
+        if is_json:
+            return JSONResponse(
+                content={"status": "error", "message": err_msg},
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        token_still_valid = await run_in_threadpool(PasswordResetService.validate_reset_token, raw_token)
+        return templates.TemplateResponse(
+            request=request,
+            name="reset_password.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "csrf_token": generate_login_csrf_token(),
+                "token": raw_token if token_still_valid else "",
+                "token_valid": token_still_valid,
+                "error_message": err_msg,
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+@web_router.post("/reset-password", summary="Reset Password")
+async def post_reset_password_page(request: Request):
+    """Handles CSRF-protected web form submissions to update a user's password."""
+    return await _handle_reset_password(request, force_json=False)
+
+
+@web_router.post("/api/reset-password", summary="Reset Password (API)")
+async def api_reset_password(request: Request):
+    """REST API endpoint to update a user's password with a single-use reset token."""
+    return await _handle_reset_password(request, force_json=True)
 
 
 @web_router.get("/login", response_class=HTMLResponse)
@@ -1107,6 +1566,7 @@ async def get_login_page(request: Request):
             "csrf_token": csrf_token,
             "error_message": None,
             "notice_message": notice,
+            "show_resend_verification": False,
             "user": None,
         },
         status_code=status.HTTP_200_OK,
@@ -1152,6 +1612,36 @@ async def post_login_page(request: Request):
         )
         return response
 
+    except EmailNotVerifiedError as e:
+        err_msg = str(e)
+        if _is_json_requested(request):
+            return JSONResponse(
+                content={
+                    "status": "error",
+                    "code": "email_not_verified",
+                    "message": err_msg,
+                },
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={
+                "app_name": settings.APP_NAME,
+                "app_title_tr": settings.APP_TITLE_TR,
+                "app_description": settings.APP_DESCRIPTION,
+                "app_version": settings.APP_VERSION,
+                "form_data": {"email": email},
+                "csrf_token": generate_login_csrf_token(),
+                "error_message": err_msg,
+                "notice_message": None,
+                "show_resend_verification": True,
+                "user": None,
+            },
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
     except ValueError as e:
         err_msg = str(e)
         if _is_json_requested(request):
@@ -1175,6 +1665,7 @@ async def post_login_page(request: Request):
                 "csrf_token": generate_login_csrf_token(),
                 "error_message": err_msg,
                 "notice_message": None,
+                "show_resend_verification": False,
                 "user": None,
             },
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1210,6 +1701,15 @@ async def api_login_user(request: Request):
             path="/",
         )
         return response
+    except EmailNotVerifiedError as e:
+        return JSONResponse(
+            content={
+                "status": "error",
+                "code": "email_not_verified",
+                "message": str(e),
+            },
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
     except ValueError as e:
         return JSONResponse(
             content={

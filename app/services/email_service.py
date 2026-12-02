@@ -681,6 +681,71 @@ class EmailService:
             config=config,
         )
 
+    @classmethod
+    def send_verification_email(
+        cls,
+        user: Dict[str, Any],
+        verification_url: str,
+        expires_minutes: Optional[int] = None,
+        config: Optional[SMTPConfig] = None,
+    ) -> EmailResult:
+        """Sends a single-use email verification link (HTML + plain text) to a user."""
+        user_email = str(user.get("email") or "").strip()
+        user_name = str(user.get("name") or "Mezunumuz").strip()
+        minutes = expires_minutes or settings.EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES
+        if minutes >= 60 and minutes % 60 == 0:
+            expires_label = f"{minutes // 60} saat"
+        else:
+            expires_label = f"{minutes} dakika"
+
+        context = {
+            "user_name": user_name,
+            "user_email": user_email,
+            "verification_url": verification_url,
+            "expires_minutes": minutes,
+            "expires_label": expires_label,
+        }
+        return cls.send_templated_email(
+            to_email=user_email,
+            subject=f"E-posta Adresinizi Doğrulayın - {settings.APP_TITLE_TR}",
+            html_template="emails/verify_email.html",
+            text_template="emails/verify_email.txt",
+            context=context,
+            config=config,
+        )
+
+    @classmethod
+    def send_password_reset_email(
+        cls,
+        user: Dict[str, Any],
+        reset_url: str,
+        expires_minutes: Optional[int] = None,
+        config: Optional[SMTPConfig] = None,
+    ) -> EmailResult:
+        """Sends a single-use password reset link (HTML + plain text). Never emails passwords."""
+        user_email = str(user.get("email") or "").strip()
+        user_name = str(user.get("name") or "Mezunumuz").strip()
+        minutes = expires_minutes or settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
+        if minutes >= 60 and minutes % 60 == 0:
+            expires_label = f"{minutes // 60} saat"
+        else:
+            expires_label = f"{minutes} dakika"
+
+        context = {
+            "user_name": user_name,
+            "user_email": user_email,
+            "reset_url": reset_url,
+            "expires_minutes": minutes,
+            "expires_label": expires_label,
+        }
+        return cls.send_templated_email(
+            to_email=user_email,
+            subject=f"Şifre Sıfırlama Talebi - {settings.APP_TITLE_TR}",
+            html_template="emails/password_reset.html",
+            text_template="emails/password_reset.txt",
+            context=context,
+            config=config,
+        )
 
     @staticmethod
     def validate_recipient_email(address: Optional[str]) -> bool:
@@ -843,6 +908,8 @@ send_email = EmailService.send_email
 send_templated_email = EmailService.send_templated_email
 send_welcome_email = EmailService.send_welcome_email
 send_notification_email = EmailService.send_notification_email
+send_verification_email = EmailService.send_verification_email
+send_password_reset_email = EmailService.send_password_reset_email
 send_test_email = EmailService.send_test_email
 
 __all__ = [
@@ -854,7 +921,9 @@ __all__ = [
     "email_test_rate_limiter",
     "send_email",
     "send_notification_email",
+    "send_password_reset_email",
     "send_templated_email",
     "send_test_email",
+    "send_verification_email",
     "send_welcome_email",
 ]

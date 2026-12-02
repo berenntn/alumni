@@ -53,11 +53,99 @@ class Settings(BaseSettings):
     SMTP_TIMEOUT: int = 10
     EMAIL_TEST_COOLDOWN_SECONDS: int = 10
 
+    # Public Base URL & Security Token Lifetimes (Email Verification / Password Reset)
+    APP_BASE_URL: str = "http://localhost:8000"
+    EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30  # 30 minutes
+    AUTH_EMAIL_COOLDOWN_SECONDS: int = 60
+
+    # Optional Sentry Error Monitoring Configuration (disabled when SENTRY_DSN is empty)
+    SENTRY_DSN: Optional[str] = None
+    SENTRY_ENVIRONMENT: Optional[str] = None
+    SENTRY_TRACES_SAMPLE_RATE: float = 0.0
+    SENTRY_RELEASE: Optional[str] = None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore"
     )
+
+    @field_validator("APP_BASE_URL", mode="before")
+    @classmethod
+    def _parse_app_base_url(cls, value: Any) -> str:
+        """Normalizes APP_BASE_URL and falls back safely when blank."""
+        if not value or not isinstance(value, str) or not value.strip():
+            return "http://localhost:8000"
+        cleaned = value.strip().rstrip("/")
+        if not (cleaned.startswith("http://") or cleaned.startswith("https://")):
+            _config_logger.warning("Invalid APP_BASE_URL provided; falling back to http://localhost:8000.")
+            return "http://localhost:8000"
+        return cleaned
+
+    @field_validator(
+        "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES",
+        "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES",
+        mode="before",
+    )
+    @classmethod
+    def _parse_token_expiry_minutes(cls, value: Any, info) -> int:
+        """Safely parses token expiration minutes with secure positive fallbacks."""
+        defaults = {
+            "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES": 1440,
+            "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES": 30,
+        }
+        default_val = defaults.get(info.field_name, 30)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return default_val
+        try:
+            minutes = int(value)
+            if minutes > 0:
+                return minutes
+        except (TypeError, ValueError):
+            pass
+        _config_logger.warning("Invalid %s value provided; falling back to %d.", info.field_name, default_val)
+        return default_val
+
+    @field_validator("AUTH_EMAIL_COOLDOWN_SECONDS", mode="before")
+    @classmethod
+    def _parse_auth_email_cooldown(cls, value: Any) -> int:
+        """Safely parses cooldown seconds for verification resend / password reset requests."""
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return 60
+        try:
+            seconds = int(value)
+            if seconds >= 0:
+                return seconds
+        except (TypeError, ValueError):
+            pass
+        return 60
+
+    @field_validator("SENTRY_DSN", "SENTRY_ENVIRONMENT", "SENTRY_RELEASE", mode="before")
+    @classmethod
+    def _parse_optional_sentry_strings(cls, value: Any) -> Optional[str]:
+        """Normalizes optional Sentry string settings; blank strings become None."""
+        if value is None:
+            return None
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        return str(value).strip() or None
+
+    @field_validator("SENTRY_TRACES_SAMPLE_RATE", mode="before")
+    @classmethod
+    def _parse_sentry_traces_sample_rate(cls, value: Any) -> float:
+        """Safely parses SENTRY_TRACES_SAMPLE_RATE clamped to [0.0, 1.0]."""
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return 0.0
+        try:
+            rate = float(value)
+            if 0.0 <= rate <= 1.0:
+                return rate
+        except (TypeError, ValueError):
+            pass
+        _config_logger.warning("Invalid SENTRY_TRACES_SAMPLE_RATE provided; falling back to 0.0.")
+        return 0.0
 
     @field_validator("SMTP_PORT", mode="before")
     @classmethod

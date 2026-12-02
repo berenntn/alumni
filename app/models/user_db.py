@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, text
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
@@ -20,9 +20,21 @@ class UserDB(Base):
     graduation_year = Column(Integer, nullable=False)
     hashed_password = Column(String(255), nullable=True)
     role = Column(String(50), nullable=False, default="alumnus")
+    is_verified = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    verified_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     announcements = relationship(
         "AnnouncementDB",
         back_populates="author",
+    )
+    email_verification_tokens = relationship(
+        "EmailVerificationTokenDB",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    password_reset_tokens = relationship(
+        "PasswordResetTokenDB",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )

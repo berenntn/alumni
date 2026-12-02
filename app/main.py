@@ -26,6 +26,10 @@ from app.core.middleware import RequestLoggingMiddleware
 from app.core.auth_middleware import AuthenticationMiddleware
 from app.core.csrf_middleware import CSRFProtectionMiddleware
 from app.core.exceptions import register_exception_handlers
+from app.core.sentry import init_sentry
+
+# Initialize optional Sentry monitoring when SENTRY_DSN is configured
+init_sentry()
 
 # Base directory for resolving static and template directories
 BASE_DIR = Path(__file__).resolve().parent

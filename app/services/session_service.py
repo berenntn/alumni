@@ -161,6 +161,18 @@ class SessionService:
         return False
 
     @classmethod
+    def delete_sessions_for_user(cls, user_id: int) -> int:
+        """Revokes all active sessions belonging to `user_id` (e.g. after password reset)."""
+        keys_to_remove = [
+            raw_id
+            for raw_id, data in list(cls._sessions.items())
+            if data.get("user_id") == user_id
+        ]
+        for key in keys_to_remove:
+            cls._sessions.pop(key, None)
+        return len(keys_to_remove)
+
+    @classmethod
     def clear_sessions(cls) -> None:
         """Clears all active sessions (used primarily for test isolation)."""
         cls._sessions.clear()

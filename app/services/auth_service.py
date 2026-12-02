@@ -11,6 +11,10 @@ from app.schemas.login_schemas import UserLoginRequest
 from app.services.session_service import SessionService
 
 
+class EmailNotVerifiedError(ValueError):
+    """Raised when a user with valid credentials has not yet verified their email address."""
+
+
 class AuthService:
     """Service providing credential verification and session generation for alumni users."""
 
@@ -30,6 +34,7 @@ class AuthService:
             Tuple of (signed_session_token, safe_user_dict).
 
         Raises:
+            EmailNotVerifiedError: If credentials are valid but email is not yet verified.
             ValueError: If validation fails or credentials are invalid.
         """
         # Validate email and password structure
@@ -60,8 +65,15 @@ class AuthService:
             if not verify_password(validated.password, user.hashed_password):
                 raise ValueError("E-posta adresi veya şifre hatalı.")
 
+            # Enforce email verification only after password matches (prevents enumeration)
+            if not bool(user.is_verified):
+                raise EmailNotVerifiedError(
+                    "Hesabınız henüz doğrulanmamış. Lütfen e-posta adresinize gönderilen "
+                    "doğrulama bağlantısına tıklayarak hesabınızı aktifleştirin."
+                )
+
             # Extract user attributes while session is open
-            # Note: Role is loaded strictly from the database
+            # Note: Role and verification status are loaded strictly from the database
             user_data = {
                 "id": user.id,
                 "name": user.name,
@@ -69,6 +81,7 @@ class AuthService:
                 "department": user.department,
                 "graduation_year": user.graduation_year,
                 "role": user.role or "alumnus",
+                "is_verified": bool(user.is_verified),
             }
 
         # Create authenticated session token
@@ -84,5 +97,6 @@ authenticate_user = AuthService.authenticate_user
 
 __all__ = [
     "AuthService",
+    "EmailNotVerifiedError",
     "authenticate_user",
 ]
