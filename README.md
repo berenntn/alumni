@@ -25,9 +25,16 @@ Bu ilk aşamada; FastAPI tabanlı modern, özgün ve responsive bir açılış s
 9. [Project Directory Structure](#-project-directory-structure)
 10. [Uç Noktalar (Endpoints) & Swagger UI](#-uç-noktalar-endpoints--swagger-ui)
 11. [Kimlik Doğrulama ve Güvenlik Mimarisi (Authentication & Security)](#-kimlik-doğrulama-ve-güvenlik-mimarisi-authentication--security)
-12. [Yerel Kurulum ve Çalıştırma](#-yerel-kurulum-ve-çalıştırma)
-13. [Docker ve Docker Compose ile Çalıştırma](#-docker-ve-docker-compose-ile-çalıştırma)
-14. [Gelecek Aşamalar (Roadmap)](#-gelecek-aşamalar-roadmap)
+12. [Dış Servisler – E-posta / Mailing Servisi (Outbound Mailing Service)](#-dış-servisler--e-posta--mailing-servisi-outbound-mailing-service)
+13. [Yerel Kurulum ve Çalıştırma](#-yerel-kurulum-ve-çalıştırma)
+14. [Docker ve Docker Compose ile Çalıştırma](#-docker-ve-docker-compose-ile-çalıştırma)
+15. [Gelecek Aşamalar (Roadmap)](#-gelecek-aşamalar-roadmap)
+16. [Database Migrations (Alembic)](#database-migrations-alembic)
+17. [Factory and Seed](#factory-and-seed)
+18. [CRUD Interfaces with Database Connection](#crud-interfaces-with-database-connection)
+19. [Job Postings Validation & REST API](#job-postings-validation--rest-api)
+20. [Observability & Error Handling](#observability--error-handling)
+21. [Automated Test Results](#automated-test-results)
 
 ---
 
@@ -61,34 +68,217 @@ Bu ilk aşamada; FastAPI tabanlı modern, özgün ve responsive bir açılış s
 
 ## 🏛 Katmanlı Mimari (Layered Architecture)
 
-Proje, kurumsal yazılım geliştirme standartlarına uygun olarak sorumlulukların ayrılması (*Separation of Concerns*) prensibiyle yapılandırılmıştır:
+İstanbul Üniversitesi Mezun Takip Sistemi, sorumlulukların ayrılması (*Separation of Concerns*) ilkesine göre yapılandırılmış modüler bir **Katmanlı Mimari (Layered Architecture)** üzerine kuruludur. Aşağıdaki mimari dokümantasyon, kod tabanında (`app/`, `alembic/`, `scripts/`) **fiilen uygulanan** modülleri, katman sınırlarını, veri erişim yaklaşımını ve gerçek istek akışını yansıtmaktadır.
 
-```
-[ İstemci / Tarayıcı (Browser) ]
-              │
-              ▼
-1. [ Sunum Katmanı (Presentation) ] ──▶ Jinja2 HTML Şablonları & Statik CSS/JS
-              │
-              ▼
-2. [ Yönlendirme Katmanı (API/Controllers) ] ──▶ app/api/ (web_routes, test_routes)
-              │
-              ▼
-3. [ İş Mantığı Katmanı (Services) ] ──▶ app/services/ (CalculatorService vb.)
-              │
-              ▼
-4. [ Şema & Doğrulama Katmanı (Schemas) ] ──▶ app/schemas/ (Pydantic Modelleri)
-              │
-              ▼
-5. [ Veri Modelleri & ORM Katmanı (Persistence) ] ──▶ app/models/ & app/core/database.py
-              │
-              ▼
-[ PostgreSQL Veritabanı ]
+> [!NOTE]
+> **Repository Katmanı Durumu:**
+> Bu projede şu an için ayrı bir **Repository katmanı (`app/repositories/`) bulunmamaktadır**. Veritabanı okuma/yazma işlemleri doğrudan SQLAlchemy ORM oturumları (`app/core/database.py` → `get_db_session()` / `get_db()`) aracılığıyla **Service katmanı** (`AnnouncementService`, `RegistrationService`, `AuthService`, `AdminService`), **Middleware katmanı** (`AuthenticationMiddleware`) ve bazı **API/Web rota modülleri** (`job_posting_routes.py`, `application_routes.py`, `application_nested_routes.py`, `nested_routes.py`, `job_web_routes.py`, `web_routes.py`) içinde yürütülmektedir. Ek olarak `UserService` ve `SessionService` bellek içi (*in-memory*) sözlük yapıları kullanmaktadır.
+
+### 🗺️ Sistem Mimarisi Diyagramı (Mermaid)
+
+```mermaid
+flowchart TD
+    Client["Client / Browser / API Consumer"]
+
+    subgraph MW["Security and Middleware Layer (app/core/)"]
+        direction TB
+        CSRF["1. CSRFProtectionMiddleware (Origin/Referer & CSRF Token)"]
+        AuthMW["2. AuthenticationMiddleware (Session Verify, DB Role Sync, Route Guard)"]
+        ReqLog["3. RequestLoggingMiddleware (UTC Timestamp, Status, Duration ms)"]
+        CSRF --> AuthMW --> ReqLog
+    end
+
+    subgraph Routing["API / Routing & Controller Layer"]
+        direction TB
+        WebAPI["Web & Admin Routes (web_routes, job_web_routes, admin_routes)"]
+        RestAPI["REST API Routes (user, announcement, job_posting, application, nested, health, test)"]
+        Deps["Auth Dependencies (app/core/dependencies.py: get_current_user, require_role)"]
+        Ctrls["Controllers (app/controllers/: UserController, ApiUserController, AnnouncementController, ApiAnnouncementController)"]
+        WebAPI --> Deps
+        RestAPI --> Deps
+        WebAPI --> Ctrls
+        RestAPI --> Ctrls
+    end
+
+    subgraph Schemas["Schema / Validation Layer (app/schemas/)"]
+        PydSchemas["Pydantic v2 DTOs (auth, login, user, announcement, job_posting, test schemas)"]
+    end
+
+    subgraph Presentation["Presentation Layer (app/templates/ & app/static/)"]
+        JinjaWeb["Jinja2 HTML Templates (base, index, dashboard, admin/*, users/*, announcements/*, job_postings/*, applications/*, 403/404/500)"]
+        JinjaMail["Jinja2 Email Templates (app/templates/emails/: base_email, welcome, notification)"]
+        StaticAssets["Static Assets (app/static/css, app/static/js)"]
+    end
+
+    subgraph Services["Service Layer (app/services/)"]
+        direction TB
+        CoreSvc["Domain & Auth Services (RegistrationService, AuthService, SessionService, AdminService, AnnouncementService, UserService, CalculatorService)"]
+        MailSvc["Outbound Service (EmailService - SMTP / STARTTLS / SSL)"]
+    end
+
+    subgraph ModelsData["Model / Domain & Data Access Layer (No Repository Layer)"]
+        direction TB
+        ORM["SQLAlchemy ORM Models (UserDB, AnnouncementDB, JobPostingDB, ApplicationDB)"]
+        Domain["Pydantic Domain Models (User, Announcement, JobPosting)"]
+        DBCore["Database Session Manager (app/core/database.py: get_db_session, get_db, Base)"]
+        MemStore["In-Memory Stores (UserService._users, SessionService._sessions)"]
+        Alembic["Migrations & Seeding (alembic/, app/factories/, app/seeds/, scripts/)"]
+    end
+
+    subgraph Infra["Infrastructure & Configuration Layer (app/core/ & app/main.py)"]
+        Config["Settings & Env Vars (app/core/config.py)"]
+        Logging["Logging Config (app/core/logging_config.py -> logs/error.log)"]
+        ExcHandlers["Global Exception Handlers (app/core/exceptions.py -> 404/403/500)"]
+        Crypto["Password Hashing & CSRF Crypto (app/core/security.py, app/core/csrf.py)"]
+    end
+
+    PG[("PostgreSQL 16 / SQLite Test DB")]
+    SMTP["External SMTP Server (Optional in Dev/Test)"]
+
+    Client --> CSRF
+    ReqLog --> WebAPI
+    ReqLog --> RestAPI
+    RestAPI --> PydSchemas
+    WebAPI --> JinjaWeb
+    WebAPI --> StaticAssets
+    WebAPI --> CoreSvc
+    Ctrls --> CoreSvc
+    CoreSvc --> PydSchemas
+    CoreSvc --> MailSvc
+    MailSvc --> JinjaMail
+    MailSvc --> SMTP
+
+    CoreSvc --> ORM
+    CoreSvc --> Domain
+    CoreSvc --> DBCore
+    CoreSvc --> MemStore
+    WebAPI --> DBCore
+    RestAPI --> DBCore
+    AuthMW --> DBCore
+    AuthMW --> CoreSvc
+    DBCore --> PG
+    Alembic --> PG
+
+    CoreSvc --> Crypto
+    MailSvc --> Config
+    DBCore --> Config
+    ExcHandlers --> JinjaWeb
+    ExcHandlers --> Logging
 ```
 
-- **`app/api/` (Controllers):** HTTP isteklerini karşılar, yetki kontrolü ve girdi parametrelerini doğrular.
-- **`app/services/` (Business Logic):** İş kurallarını yürütür (örneğin matematiksel işlemler, mezun arama algoritmaları).
-- **`app/schemas/` (Data Transfer Objects):** API girdi ve çıktı formatlarını tanımlar ve belgeler.
-- **`app/models/` & `app/core/database.py` (Data Access):** Veritabanı tablolarını ve oturum yönetimini temsil eder.
+---
+
+### 🧩 Uygulama Katmanları ve Sorumlulukları
+
+#### 1. Presentation Layer (Sunum Katmanı)
+- **Konum:** `app/templates/`, `app/templates/emails/`, `app/static/`
+- **Sorumluluklar:**
+  - Sunucu taraflı (*server-side rendered*) Jinja2 HTML arayüzlerini üretir: genel sayfalar (`base.html`, `index.html`, `about.html`), kimlik doğrulama sayfaları (`login.html`, `register.html`), role özel kullanıcı paneli (`dashboard.html`), mezun/kullanıcı görünümleri (`users/`), duyuru sayfaları (`announcements/`), iş ilanları ve başvurular (`job_postings/`, `applications/`), yönetici paneli (`admin/*`) ve hata sayfaları (`403.html`, `404.html`, `500.html`).
+  - E-posta bildirimleri için yeniden kullanılabilir HTML ve düz metin Jinja2 şablonlarını (`app/templates/emails/base_email.html`, `welcome.html`, `welcome.txt`, `notification.html`, `notification.txt`) barındırır.
+  - CSS ve istemci taraflı JavaScript dosyalarını (`app/static/css/`, `app/static/js/`) `/static` yolu üzerinden sunar.
+  - `base.html` üzerinden `request.state.user` durumuna bağlı dinamik ve role duyarlı navigasyon menüsünü render eder.
+
+#### 2. API / Routing Layer & Controller Coordination (Yönlendirme ve Controller Katmanı)
+- **Konum:** `app/api/` (11 rota modülü) ve `app/controllers/` (4 controller sınıfı)
+- **Sorumluluklar:**
+  - **Web & Admin Rotaları (`app/api/web_routes.py`, `job_web_routes.py`, `admin_routes.py`):** HTML sayfalarını, form gönderimlerini, içerik pazarlığını (HTML vs. JSON), yönlendirmeleri (`303 See Other`) ve çerez atama/silme işlemlerini yönetir.
+  - **REST API Rotaları (`app/api/user_routes.py`, `announcement_routes.py`, `job_posting_routes.py`, `application_routes.py`, `nested_routes.py`, `application_nested_routes.py`, `health_routes.py`, `test_routes.py`):** JSON tabanlı CRUD ve sistem sağlık/test uç noktalarını sunar, FastAPI bağımlılıklarıyla (`get_current_user`, `require_role`) rol ve kaynak sahipliği kontrollerini uygular.
+  - **Controller Koordinasyonu (`app/controllers/user_controller.py`, `api_user_controller.py`, `announcement_controller.py`, `api_announcement_controller.py`):** Kullanıcı ve duyuru rotaları ile ilgili servis katmanı arasında sunum/API yanıt zarflarını standartlaştıran delegasyon katmanı olarak görev yapar.
+
+#### 3. Service Layer (İş Mantığı ve Dış Servisler Katmanı)
+- **Konum:** `app/services/`
+- **Sorumluluklar:**
+  - `RegistrationService` (`registration_service.py`): Kayıt doğrulama, e-posta benzersizliği kontrolü, parola karma (PBKDF2), varsayılan `alumnus` rol ataması, PostgreSQL + `UserService` çift katmanlı yazım ve bloklamayan hoş geldiniz e-postası tetiklemesi.
+  - `AuthService` (`auth_service.py`): Kimlik bilgilerini `UserDB` üzerinde doğrular, sabit zamanlı parola denetimi yapar ve `SessionService` üzerinden oturum oluşturur.
+  - `SessionService` (`session_service.py`): HMAC-SHA256 imzalı sunucu taraflı oturum belirteçleri, süre takibi, oturum bazlı CSRF token üretimi ve oturum sonlandırma.
+  - `AdminService` (`admin_service.py`): Gerçek zamanlı sistem istatistikleri, kullanıcı arama/filtreleme/sayfalama, rol yönetimi, kendi hesabını silme ve son yönetici koruma kalkanları, iş ilanı/başvuru/duyuru yönetim işlemleri ve yönetici terfi (`promote_user_to_admin`).
+  - `AnnouncementService` (`announcement_service.py`): PostgreSQL destekli duyuru CRUD iş mantığı ve Pydantic doğrulaması.
+  - `UserService` (`user_service.py`): Bellek içi (`Dict[int, User]`) kullanıcı CRUD servisi.
+  - `CalculatorService` (`calculator_service.py`): Katmanlı mimari test uç noktası için hesaplama servisi.
+  - `EmailService` (`email_service.py`): Harici SMTP sunucularına düz metin, HTML ve Jinja2 şablonlu e-posta gönderimi yapan yeniden kullanılabilir dış servis (*outbound service*).
+
+#### 4. Data Access Layer (Veri Erişim Katmanı)
+- **Konum:** `app/core/database.py`, `alembic/`, `app/factories/`, `app/seeds/`, `scripts/`
+- **Sorumluluklar:**
+  - **Oturum ve Motor Yönetimi (`app/core/database.py`):** SQLAlchemy motorunu (`get_engine`) tembel (*lazy*) olarak başlatır; PostgreSQL (`pool_pre_ping=True`) ve test ortamlarında otomatik in-memory SQLite (`StaticPool`) geçişini yönetir. Transaksiyonel `get_db_session()` bağlam yöneticisini (`commit` / `rollback` / `close`) ve FastAPI için `get_db()` bağımlılığını sağlar.
+  - **Repository Katmanı Yoktur:** Projede ayrı bir `app/repositories/` katmanı **uygulanmamıştır**. SQLAlchemy sorguları:
+    - Servislerde (`AnnouncementService`, `RegistrationService`, `AuthService`, `AdminService`),
+    - Ara yazılımda (`AuthenticationMiddleware` içinde anlık `UserDB` rol senkronizasyonu),
+    - Ve doğrudan belirli rota modüllerinde (`job_posting_routes.py`, `application_routes.py`, `application_nested_routes.py`, `nested_routes.py`, `job_web_routes.py`, `web_routes.py` dashboard sorguları) çalıştırılır.
+  - **Bellek İçi Veri Erişimi:** `UserService._users` ve `SessionService._sessions` süreç içi Python sözlükleriyle çalışır.
+  - **Şema Göçleri ve Veri Besleme:** `alembic/versions/` veritabanı migrasyonlarını, `app/factories/announcement_factory.py` örnek veri üretimini, `app/seeds/announcement_seed.py` ve `scripts/seed_job_postings.py` idempotent veri beslemeyi, `scripts/bootstrap_admin.py` ise ilk yönetici terfisini yürütür.
+
+#### 5. Model / Domain Layer (Model ve Alan Katmanı)
+- **Konum:** `app/models/`
+- **Sorumluluklar:**
+  - **SQLAlchemy ORM Modelleri:** Veritabanı tablolarını, sütun kısıtlarını ve ilişkilerini tanımlar:
+    - `UserDB` (`user_db.py` → `users` tablosu)
+    - `AnnouncementDB` (`announcement.py` → `announcements` tablosu, `users.id` yabancı anahtarı)
+    - `JobPostingDB` (`job_posting.py` → `job_postings` tablosu)
+    - `ApplicationDB` (`application.py` → `applications` tablosu, `users.id` ve `job_postings.id` yabancı anahtarları)
+  - **Pydantic Alan Modelleri:** Veritabanından bağımsız veya ORM dönüştürmeli (`from_attributes=True`) varlık modellerini tanımlar: `User` (`user.py`), `Announcement` (`announcement.py`), `JobPosting` (`job_posting.py`).
+
+#### 6. Schema / Validation Layer (Şema ve Doğrulama Katmanı)
+- **Konum:** `app/schemas/` (ve `app/api/application_routes.py` içindeki satır içi şemalar)
+- **Sorumluluklar:**
+  - Pydantic v2 kullanarak API ve servis girdi/çıktı sözleşmelerini (DTO) doğrular, hata durumlarında otomatik `HTTP 422` üretir ve OpenAPI/Swagger şemalarını besler:
+    - `auth_schemas.py` (`UserRegisterRequest` — parola karmaşıklığı ve doğrulama kuralları)
+    - `login_schemas.py` (`UserLoginRequest`)
+    - `user_schemas.py` (`UserCreateRequest`, `UserUpdateRequest`, `UserPatchRequest`, `UserApiResponse`, `UserListApiResponse`, `UserDeleteApiResponse`)
+    - `announcement_schemas.py` (Duyuru CRUD istek/yanıt zarfları)
+    - `job_posting_schemas.py` (Başlık max 120 karakter, `city` → `location` çözümlemesi ve CRUD yanıtları)
+    - `test_schemas.py` (`HelloResponse`, `SumResponse`)
+    - `application_routes.py` içi `ApplicationCreateRequest` ve `ApplicationUpdateRequest`.
+
+#### 7. Infrastructure / Configuration Layer (Altyapı ve Yapılandırma Katmanı)
+- **Konum:** `app/main.py`, `app/core/config.py`, `app/core/logging_config.py`, `app/core/exceptions.py`, `app/core/database.py`
+- **Sorumluluklar:**
+  - **Uygulama Başlatma (`app/main.py`):** FastAPI örneğini oluşturur, ara yazılımları, global hata yakalayıcıları, `/static` dosya sunumunu ve tüm 11 router'ı kaydeder.
+  - **Merkezi Yapılandırma (`app/core/config.py`):** `pydantic-settings` (`Settings`) ile ortam değişkenlerini ve `.env` dosyasını okur; üretim ortamında `SECRET_KEY` güvenlik doğrulaması yapar; veritabanı URL çözümlemesini ve SMTP e-posta ayarlarını sağlar.
+  - **Günlükleme (`app/core/logging_config.py`):** Standart çıktıya (`INFO`) ve `logs/error.log` dosyasına (`ERROR` / `CRITICAL` tam stack trace ile) kayıt yapan handler'ları yapılandırır.
+  - **Global Hata Yönetimi (`app/core/exceptions.py`):** Web istekleri için kurumsal HTML (`403.html`, `404.html`, `500.html`), API istekleri için güvenli JSON hata zarfları döndürür; dahili izleri istemciye asla sızdırmaz.
+
+#### 8. Security and Middleware Layer (Güvenlik ve Ara Yazılım Katmanı)
+- **Konum:** `app/core/csrf_middleware.py`, `app/core/csrf.py`, `app/core/auth_middleware.py`, `app/core/middleware.py`, `app/core/security.py`, `app/core/dependencies.py`
+- **Sorumluluklar:**
+  - **CSRF Savunması (`csrf_middleware.py`, `csrf.py`):** Durum değiştiren isteklerde `Origin`/`Referer` kontrolü, `/login` için HMAC imzalı süreli form token'ı ve oturum çerezli isteklerde Synchronizer CSRF token doğrulaması.
+  - **Merkezi Kimlik Doğrulama (`auth_middleware.py`):** Çerez veya `Authorization: Bearer` belirtecini `SessionService` ile doğrular, her istekte `UserDB` üzerinden güncel rolü senkronize ederek `request.state.user`'a bağlar, korumalı GET ve yazma rotalarını zorunlu kılar ve `/admin*` yollarında yönetici rolünü denetler.
+  - **HTTP İstek Günlükleme (`middleware.py`):** Her isteğin UTC zaman damgasını, metodunu, yolunu, durum kodunu ve milisaniye süresini `app.middleware.request` logger'ına yazar.
+  - **Kriptografik Yardımcılar (`security.py`):** Harici bağımlılık olmadan 100.000 iterasyonlu tuzlu PBKDF2-HMAC-SHA256 parola karma ve sabit zamanlı doğrulama.
+  - **Rota Bağımlılıkları (`dependencies.py`):** `get_current_user_optional`, `get_current_user` ve `require_role(...)` ile bildirimsel yetkilendirme.
+
+---
+
+### 🔄 İstek Akışı (Request Flow Through the Layers)
+
+Starlette/FastAPI `app.add_middleware(...)` çağrılarını **LIFO (son eklenen en dışta)** sırasıyla sardığı için gelen bir HTTP isteği şu sırayla işlenir:
+
+1. **İstemci İsteği:** Tarayıcı veya API istemcisi HTTP isteğini Uvicorn ASGI sunucusuna iletir.
+2. **`CSRFProtectionMiddleware` (En Dış Katman):** Güvenli metotları (`GET`, `HEAD`, `OPTIONS`, `TRACE`) doğrudan geçirir. `POST`/`PUT`/`PATCH`/`DELETE` isteklerinde `Origin`/`Referer` başlıklarını ve ilgili CSRF token'ını doğrular; geçersizse `403 Forbidden` döner.
+3. **`AuthenticationMiddleware`:** `session_id` çerezini veya `Bearer` başlığını çözer, `SessionService` imzasını doğrular ve `UserDB` sorgusuyla güncel kullanıcı rolünü `request.state.user`'a yükler. Korumalı rotada oturum yoksa web istemcisini `303` ile `/login`'e yönlendirir, API istemcisine `401 JSON` döner; `/admin*` için `admin` rolü yoksa `403` döner.
+4. **`RequestLoggingMiddleware`:** Zamanlayıcıyı başlatır, isteği FastAPI yönlendiricisine aktarır ve yanıt üretildiğinde durum kodu ile süreyi (`ms`) loglar.
+5. **FastAPI Router, Bağımlılıklar & Şema Doğrulama:** İlgili rota (`app/api/*`) eşleşir; `Depends(get_current_user)` / `Depends(require_role(...))` yetki kontrolü ve Pydantic şema doğrulaması (`app/schemas/*`) çalışır.
+6. **Controller / Service İşleme:**
+   - Kullanıcı ve duyuru rotaları isteği `app/controllers/*` üzerinden `UserService` veya `AnnouncementService`'e delege eder.
+   - Kayıt, giriş, çıkış ve yönetim rotaları doğrudan `RegistrationService`, `AuthService`, `SessionService`, `AdminService` ve gerektiğinde `EmailService`'i çağırır.
+   - İş ilanı ve başvuru rotaları doğrudan `get_db_session()` ile SQLAlchemy ORM modellerini sorgular.
+7. **Veri Erişimi & Dış Servisler:** `get_db_session()` PostgreSQL (veya testte SQLite) üzerinde transaksiyonu yürütür; e-posta gönderimi gerekiyorsa `EmailService` Jinja2 şablonunu render edip SMTP bağlantısıyla (veya yapılandırılmamışsa güvenle atlayarak) teslimatı tamamlar.
+8. **Yanıt Oluşturma & Hata Yakalama:** Web rotaları `app/templates/` ile HTML sayfası, API rotaları Pydantic/JSON yanıtı döndürür. Yakalanmayan istisnalar veya `403`/`404` hataları `app/core/exceptions.py` tarafından güvenli HTML/JSON yanıtına çevrilip `logs/error.log`'a kaydedilir.
+
+---
+
+### 🔗 Katman Bağımlılıkları ve Etkileşim Matrisi
+
+| Katman | Doğrudan Bağımlı Olduğu Katmanlar | Etkileşim / Mimari Notlar |
+| :--- | :--- | :--- |
+| **Security & Middleware (`app/core/*middleware*`, `dependencies.py`)** | Infrastructure (`config`, `database`), Service (`SessionService`), Model (`UserDB`), Presentation (`403.html`) | Gelen her isteği keser; `AuthenticationMiddleware` bayat rol riskini önlemek için `UserDB` ile doğrudan senkronize olur. |
+| **API / Routing (`app/api/*`)** | Security (`dependencies`), Schema (`app/schemas/*`), Controller (`app/controllers/*`), Service (`app/services/*`), Presentation (`Jinja2Templates`), Data Access (`get_db_session` + ORM) | Kullanıcı ve duyuru rotaları Controller kullanır; Admin/Auth rotaları Service çağırır; Job Posting & Application rotaları doğrudan SQLAlchemy oturumu kullanır. |
+| **Controller (`app/controllers/*`)** | Service (`UserService`, `AnnouncementService`) | İş mantığını veya veri saklamayı tekrarlamaz; yanıtları Web veya REST API formatına dönüştürür. |
+| **Service (`app/services/*`)** | Data Access (`get_db_session`), Model (`app/models/*`), Schema (`auth_schemas`, `login_schemas`), Infrastructure (`config`, `security`, `csrf`), Presentation (`app/templates/emails/` — yalnızca `EmailService`) | İş kurallarını, parola karmayı, oturum yönetimini, yönetici kalkanlarını ve SMTP e-posta gönderimini kapsüller. |
+| **Schema / Validation (`app/schemas/*`)** | Yalnızca Pydantic (standart kütüphane) | Üst katmanlardan bağımsız saf veri sözleşmeleridir. |
+| **Model / Domain (`app/models/*`)** | Infrastructure (`Base` in `database.py`), Pydantic | ORM tablo tanımları ve alan modelleri; servislere veya rotalara bağımlı değildir. |
+| **Data Access (`app/core/database.py`, `alembic/`, `seeds/`, `factories/`)** | Infrastructure (`config.py`), Model (`app/models/*`) | Ayrı bir Repository katmanı yoktur; veritabanı motoru ve oturum yaşam döngüsü merkezi olarak sağlanır. |
+| **Presentation (`app/templates/`, `app/static/`)** | Rotalardan ve `EmailService`'ten aktarılan bağlam (*context*) verisi | İş mantığı veya veritabanı sorgusu içermez; Jinja2 autoescaping ile güvenli render sağlar. |
 
 ---
 
@@ -715,6 +905,94 @@ Uygulamanın güvenli çalışması için `.env` dosyasında yapılandırılmas�
 | `GET` | `/admin/users` | Yalnızca Admin | `admin_routes.py` | Kullanıcı ve rol yönetimi |
 | `POST` | `/admin/users/{id}/role` | Yalnızca Admin | `admin_routes.py` | Kullanıcı rolü değiştirme |
 | `POST` | `/admin/users/{id}/delete`| Yalnızca Admin | `admin_routes.py` | Kullanıcı silme (Korumalı) |
+
+---
+
+## 📧 Dış Servisler – E-posta / Mailing Servisi (Outbound Mailing Service)
+
+Sistem, harici SMTP sunucuları aracılığıyla düz metin (*plain-text*), HTML ve Jinja2 şablonlu e-posta göndermek için yeniden kullanılabilir bir **Mailing Servisi** (`app/services/email_service.py`) içerir. Ek bir üçüncü parti paket gerektirmeden Python standart kütüphanesi (`smtplib`, `ssl`, `email.message.EmailMessage`) ve projedeki mevcut **Jinja2** motoru üzerine inşa edilmiştir.
+
+### 1. Bileşenler ve Mimari Yerleşim
+- **Servis Modülü (`app/services/email_service.py`):** `EmailService`, `SMTPConfig`, `EmailResult` ve `EmailDeliveryError` sınıfları ile modül düzeyinde yardımcı fonksiyonlar (`send_email`, `send_templated_email`, `send_welcome_email`, `send_notification_email`).
+- **Yapılandırma (`app/core/config.py`):** Tüm SMTP değişkenlerini ortam değişkenlerinden / `.env` dosyasından okuyan `Settings` alanları.
+- **E-posta Şablonları (`app/templates/emails/`):**
+  - `base_email.html`: İstanbul Üniversitesi kurumsal renkleriyle (`#0f2744` & `#d97706`) satır içi CSS destekli temel HTML şablonu.
+  - `welcome.html` & `welcome.txt`: Yeni kullanıcı kaydı hoş geldiniz / kayıt onay şablonları.
+  - `notification.html` & `notification.txt`: Gelecekteki bildirim akışları (duyurular, başvuru güncellemeleri vb.) için genel amaçlı şablonlar.
+- **İş Akışı Entegrasyonu (`app/services/registration_service.py`):** Yeni bir kullanıcı başarıyla kaydedildikten sonra `EmailService.send_welcome_email(user_dict)` bloklamayan (*non-blocking*) biçimde çağrılır. SMTP yapılandırılmamışsa veya geçici hata verirse kayıt işlemi kesintiye uğramaz ve kimlik doğrulama akışı değişmez.
+
+### 2. SMTP Ortam Değişkenleri (Environment Variables)
+
+Tüm e-posta ayarları ortam değişkenlerinden okunur; kod içinde hiçbir kimlik bilgisi sabitlenmez (*hardcode* edilmez). Örnek şablon için `.env.example` dosyasına bakabilirsiniz.
+
+| Değişken | Varsayılan Değer | Zorunlu mu? | Açıklama |
+| :--- | :--- | :---: | :--- |
+| `MAIL_ENABLED` | `True` | Hayır | E-posta gönderimini genel olarak açar/kapatır (`False` ise tüm gönderimler güvenle atlanır). |
+| `SMTP_HOST` | `None` | Gönderim için | SMTP sunucu adresi (örn. `smtp.gmail.com`, `smtp.office365.com`). Boşsa uygulama hatasız çalışır ve gönderimleri atlar. |
+| `SMTP_PORT` | `587` | Hayır | SMTP bağlantı noktası (`587` STARTTLS, `465` SSL, `1025` yerel test sunucusu). |
+| `SMTP_USERNAME` | `None` | Hayır | SMTP kimlik doğrulama kullanıcı adı. Boşsa kimlik doğrulamasız (*unauthenticated*) gönderim denenir. |
+| `SMTP_PASSWORD` | `None` | Hayır | SMTP parolası / uygulama şifresi. **Asla kod içine veya loglara yazılmaz.** |
+| `SMTP_FROM_EMAIL` | `None` | Gönderim için | Gönderici e-posta adresi (örn. `noreply@istanbul.edu.tr`). Boşsa gönderimler atlanır. |
+| `SMTP_FROM_NAME` | `İstanbul Üniversitesi Mezun Takip Sistemi` | Hayır | E-posta `From` başlığında görünen gönderici adı. |
+| `SMTP_USE_TLS` | `True` | Hayır | Bağlantıyı `STARTTLS` ile şifreler (`SMTP_USE_SSL=False` iken). |
+| `SMTP_USE_SSL` | `False` | Hayır | Doğrudan `SMTP_SSL` (örtük SSL/TLS, genellikle port 465) bağlantısı kullanır. |
+| `SMTP_TIMEOUT` | `10` | Hayır | SMTP bağlantı zaman aşımı süresi (saniye). |
+
+### 3. Geliştirme, Test ve Güvenlik İlkeleri
+- **SMTP Olmadan Çalışma:** `SMTP_HOST` veya `SMTP_FROM_EMAIL` tanımlı değilse uygulama sorunsuz açılır ve çalışır; `EmailService` ağ bağlantısı açmadan `EmailResult(success=False, skipped=True, ...)` döndürür.
+- **Testlerde Gerçek E-posta Gönderilmez:** Otomatik test ortamında (`APP_ENV=test`, `TESTING=true` veya `unittest` çalışırken) varsayılan `Settings` tabanlı gönderimler otomatik olarak bastırılır (`suppress_send=True`). Birim testleri (`tests/test_email_service.py`) tamamen mock'lanmış `smtplib.SMTP` / `smtplib.SMTP_SSL` bağlantıları kullanır.
+- **Sırların Korunması ve Hata Yönetimi:** `SMTPConfig.__repr__` parolayı `***` olarak maskeler; `app.services.email` logger'ı hata kayıtlarında parolayı asla yazmaz. CR/LF başlık enjeksiyonu denetlenir; Jinja2 HTML şablonları `autoescape` ile XSS'e karşı korunur.
+- **Zarif Hata Yönetimi:** `SMTPAuthenticationError`, `SMTPRecipientsRefused`, `SMTPConnectError`, `SMTPException`, `TimeoutError` ve `OSError` yakalanır, loglanır ve varsayılan olarak `EmailResult(success=False, skipped=False, error=...)` döndürülür. İstisna fırlatılması istenen durumlarda `raise_on_error=True` ile `EmailDeliveryError` alınabilir.
+
+### 4. Kullanım Örnekleri
+
+#### Düz Metin veya HTML E-posta Gönderimi
+```python
+from app.services.email_service import EmailService
+
+# Düz metin (Plain-text)
+result = EmailService.send_email(
+    to_email="mezun@example.com",
+    subject="Duyuru Bilgilendirmesi",
+    text_body="Merhaba, yeni kariyer ilanları portalda yayımlandı.",
+)
+
+# Multipart (Plain-text + HTML)
+result = EmailService.send_email(
+    to_email=["mezun1@example.com", "mezun2@example.com"],
+    cc="koordinator@example.com",
+    subject="Mezunlar Buluşması",
+    text_body="İstanbul Üniversitesi Mezunlar Buluşmasına davetlisiniz.",
+    html_body="<h2>Mezunlar Buluşması</h2><p>Etkinliğimize davetlisiniz.</p>",
+)
+```
+
+#### Jinja2 Şablonlu E-posta ve Bildirim Yardımcıları
+```python
+from app.services.email_service import EmailService
+
+# Kayıt onay / hoş geldiniz e-postası
+EmailService.send_welcome_email(
+    user={
+        "name": "Ayşe Yılmaz",
+        "email": "ayse@example.com",
+        "department": "Bilgisayar Mühendisliği",
+        "graduation_year": 2024,
+    },
+    login_url="https://alumni.istanbul.edu.tr/login",
+)
+
+# Genel bildirim şablonu (diğer modüller tarafından yeniden kullanılabilir)
+EmailService.send_notification_email(
+    to_email="ogrenci@example.com",
+    subject="Başvuru Durumu Güncellendi",
+    title="İş Başvurunuz İncelendi",
+    message="Başvurunuzun durumu güncellendi. Detaylar için panele göz atabilirsiniz.",
+    recipient_name="Ali Kaya",
+    action_url="https://alumni.istanbul.edu.tr/applications",
+    action_text="Başvurularımı Görüntüle",
+)
+```
 
 ---
 

@@ -6,6 +6,7 @@ the in-memory UserService to preserve architecture consistency.
 """
 
 from datetime import datetime
+import logging
 from typing import Any, Dict, Optional, Union
 
 from pydantic import ValidationError
@@ -15,7 +16,10 @@ from app.core.database import get_db_session
 from app.core.security import hash_password
 from app.models.user_db import UserDB
 from app.schemas.auth_schemas import UserRegisterRequest
+from app.services.email_service import EmailService
 from app.services.user_service import UserService
+
+logger = logging.getLogger("app.services.registration")
 
 
 class RegistrationService:
@@ -153,7 +157,17 @@ class RegistrationService:
             role=user_dict["role"],
         )
 
-        # Step 8: Return safe user dictionary (no credentials exposed)
+        # Step 8: Send non-blocking registration confirmation email (gracefully skipped if SMTP unconfigured)
+        try:
+            EmailService.send_welcome_email(user_dict)
+        except Exception as exc:
+            logger.error(
+                "Unexpected error while triggering welcome email for user ID %s: %s",
+                user_dict.get("id"),
+                exc.__class__.__name__,
+            )
+
+        # Step 9: Return safe user dictionary (no credentials exposed)
         return user_dict
 
 

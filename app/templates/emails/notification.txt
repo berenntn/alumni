@@ -1,0 +1,11 @@
+{{ title }}
+{% if recipient_name %}
+Sayın {{ recipient_name }},
+{% endif %}
+{{ message }}
+{% if action_url %}
+{% if action_text %}{{ action_text }}: {% endif %}{{ action_url }}
+{% endif %}
+---
+{{ app_title_tr }} ({{ app_name }})
+Bu e-posta otomatik olarak gönderilmiştir.

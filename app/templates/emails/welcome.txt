@@ -1,0 +1,17 @@
+Hoş Geldiniz, {{ user_name }}!
+
+{{ app_title_tr }} ({{ app_name }}) platformuna kaydınız başarıyla tamamlanmıştır.
+
+Hesap Özeti:
+- Ad Soyad: {{ user_name }}
+- E-posta: {{ user_email }}
+{% if department %}- Bölüm: {{ department }}
+{% endif %}{% if graduation_year %}- Mezuniyet Yılı: {{ graduation_year }}
+{% endif %}{% if login_url %}
+Giriş Bağlantısı: {{ login_url }}
+{% endif %}
+Eğer bu kaydı siz oluşturmadıysanız lütfen sistem yöneticisi ile iletişime geçiniz.
+
+---
+{{ app_title_tr }}
+Bu e-posta otomatik olarak gönderilmiştir.

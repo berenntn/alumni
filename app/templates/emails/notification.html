@@ -1,0 +1,23 @@
+{% extends "emails/base_email.html" %}
+
+{% block subject %}{{ title }} - {{ app_title_tr }}{% endblock %}
+
+{% block content %}
+<h2 style="margin:0 0 16px 0;font-size:18px;color:#0f2744;">
+  {{ title }}
+</h2>
+
+{% if recipient_name %}
+<p style="margin:0 0 12px 0;">Sayın <strong>{{ recipient_name }}</strong>,</p>
+{% endif %}
+
+<p style="margin:0 0 20px 0;white-space:pre-line;">{{ message }}</p>
+
+{% if action_url and action_text %}
+<p style="margin:24px 0 8px 0;text-align:center;">
+  <a href="{{ action_url }}" style="display:inline-block;padding:12px 28px;background-color:#d97706;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;">
+    {{ action_text }}
+  </a>
+</p>
+{% endif %}
+{% endblock %}

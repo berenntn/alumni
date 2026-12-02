@@ -37,6 +37,18 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "alumni_db"
     DATABASE_URL: Optional[str] = None
 
+    # Outbound Mailing / SMTP Configuration (optional in development/testing)
+    MAIL_ENABLED: bool = True
+    SMTP_HOST: Optional[str] = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
+    SMTP_FROM_EMAIL: Optional[str] = None
+    SMTP_FROM_NAME: str = "İstanbul Üniversitesi Mezun Takip Sistemi"
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+    SMTP_TIMEOUT: int = 10
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -47,6 +59,24 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """Returns True if the application environment is configured as production."""
         return (self.APP_ENV or "").lower().strip() in ("production", "prod")
+
+    @property
+    def is_testing(self) -> bool:
+        """Returns True when running in an automated test environment."""
+        return (
+            (self.APP_ENV or "").lower().strip() == "test"
+            or os.environ.get("TESTING", "").lower() in ("true", "1")
+            or "unittest" in sys.modules
+        )
+
+    @property
+    def is_mail_configured(self) -> bool:
+        """Returns True if outbound mailing is enabled and required SMTP settings are provided."""
+        return bool(
+            self.MAIL_ENABLED
+            and (self.SMTP_HOST or "").strip()
+            and (self.SMTP_FROM_EMAIL or "").strip()
+        )
 
     @property
     def session_cookie_secure(self) -> bool:
@@ -96,11 +126,7 @@ class Settings(BaseSettings):
         """Returns the configured database URL or generates one from Postgres params."""
         if self.DATABASE_URL:
             return self.DATABASE_URL
-        if (
-            self.APP_ENV == "test"
-            or os.environ.get("TESTING", "").lower() in ("true", "1")
-            or "unittest" in sys.modules
-        ):
+        if self.is_testing:
             return "sqlite:///:memory:"
         return (
             f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@"

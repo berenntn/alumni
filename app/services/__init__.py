@@ -14,6 +14,16 @@ from app.services.auth_service import (
     AuthService,
     authenticate_user,
 )
+from app.services.email_service import (
+    EmailDeliveryError,
+    EmailResult,
+    EmailService,
+    SMTPConfig,
+    send_email,
+    send_notification_email,
+    send_templated_email,
+    send_welcome_email,
+)
 from app.services.registration_service import (
     RegistrationService,
     register_user,
@@ -39,7 +49,11 @@ __all__ = [
     "AnnouncementService",
     "AuthService",
     "CalculatorService",
+    "EmailDeliveryError",
+    "EmailResult",
+    "EmailService",
     "RegistrationService",
+    "SMTPConfig",
     "SessionService",
     "UserService",
     "authenticate_user",
@@ -56,6 +70,10 @@ __all__ = [
     "get_announcements",
     "get_user",
     "get_users",
+    "send_email",
+    "send_notification_email",
+    "send_templated_email",
+    "send_welcome_email",
     "update_announcement",
     "update_user",
 ]
