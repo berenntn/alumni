@@ -19,13 +19,14 @@
 
   .register-badge {
     display: inline-block;
-    padding: 0.35rem 0.9rem;
+    padding: 0.35rem 0.95rem;
     font-size: var(--font-size-caption-1);
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--apple-blue);
-    background-color: rgba(0, 113, 227, 0.08);
+    color: var(--iu-forest);
+    background-color: var(--iu-gold-soft);
+    border: 1px solid var(--iu-gold-border);
     border-radius: var(--radius-pill);
     margin-bottom: 1rem;
   }
@@ -46,7 +47,7 @@
   }
 
   .register-card {
-    background: #ffffff;
+    background: #FFFFFF;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-sm);
@@ -104,20 +105,20 @@
     font-family: inherit;
     font-size: var(--font-size-subhead);
     color: var(--carbon);
-    background-color: #ffffff;
+    background-color: #FFFFFF;
     transition: var(--transition);
     box-sizing: border-box;
   }
 
   .form-input:focus {
     outline: none;
-    border-color: var(--apple-blue);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
+    border-color: var(--iu-forest);
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 
   .form-input.is-invalid {
     border-color: var(--error);
-    box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.15);
+    box-shadow: 0 0 0 3px rgba(196, 49, 43, 0.15);
   }
 
   .field-hint {
@@ -159,7 +160,7 @@
   }
 
   .login-redirect a {
-    color: var(--apple-blue);
+    color: var(--iu-forest);
     font-weight: 600;
     text-decoration: none;
     transition: color 0.2s ease;
@@ -181,8 +182,8 @@
   .success-icon {
     width: 64px;
     height: 64px;
-    background-color: rgba(52, 199, 89, 0.12);
-    color: var(--color-success);
+    background-color: var(--success-bg);
+    color: var(--iu-forest);
     border-radius: var(--radius-full);
     display: flex;
     align-items: center;
@@ -191,7 +192,7 @@
   }
 
   .user-summary-card {
-    background-color: var(--frost);
+    background-color: var(--iu-ivory);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
     padding: 1.25rem 1.5rem;
@@ -207,7 +208,7 @@
   .summary-row {
     display: flex;
     justify-content: space-between;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    border-bottom: 1px solid var(--pebble);
     padding-bottom: 0.35rem;
   }
 
@@ -228,13 +229,13 @@
 
   .phase-note {
     font-size: var(--font-size-caption-1);
-    color: var(--mist);
-    line-height: 1.4;
+    color: var(--iu-forest);
+    line-height: 1.5;
     text-align: center;
-    background-color: var(--ice);
-    border: 1px solid rgba(41, 151, 255, 0.2);
-    border-radius: var(--radius-card);
-    padding: 0.75rem 1rem;
+    background-color: var(--iu-gold-soft);
+    border: 1px solid var(--iu-gold-border);
+    border-radius: var(--radius-sm);
+    padding: 0.8rem 1rem;
     width: 100%;
     box-sizing: border-box;
   }

@@ -32,11 +32,12 @@
     display: inline-block;
     padding: 0.35rem 0.9rem;
     font-size: var(--font-size-caption-1);
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--apple-blue);
-    background-color: rgba(0, 113, 227, 0.08);
+    color: var(--iu-forest);
+    background-color: var(--iu-gold-soft);
+    border: 1px solid var(--iu-gold-border);
     border-radius: var(--radius-pill);
     margin-bottom: 0.75rem;
   }
@@ -63,33 +64,33 @@
     font-size: var(--font-size-footnote);
     font-weight: 600;
     border-radius: var(--radius-pill);
-    background-color: rgba(52, 199, 89, 0.12);
-    color: #1b632c;
-    border: 1px solid rgba(52, 199, 89, 0.3);
+    background-color: var(--iu-sage-soft);
+    color: var(--iu-forest);
+    border: 1px solid var(--iu-sage-border);
   }
 
   .role-admin {
-    background-color: rgba(255, 59, 48, 0.12);
-    color: #a01a14;
-    border-color: rgba(255, 59, 48, 0.3);
+    background-color: var(--iu-forest);
+    color: var(--iu-gold);
+    border-color: var(--iu-forest);
   }
 
   .role-academician {
-    background-color: rgba(88, 86, 214, 0.12);
-    color: #4338ca;
-    border-color: rgba(88, 86, 214, 0.3);
+    background-color: var(--iu-sage-soft);
+    color: var(--iu-forest);
+    border-color: var(--iu-sage-border);
   }
 
   .role-student {
-    background-color: rgba(255, 149, 0, 0.12);
-    color: #b45309;
-    border-color: rgba(255, 149, 0, 0.3);
+    background-color: var(--iu-gold-soft);
+    color: var(--iu-forest);
+    border-color: var(--iu-gold-border);
   }
 
   .role-alumnus {
-    background-color: rgba(52, 199, 89, 0.12);
-    color: #1b632c;
-    border-color: rgba(52, 199, 89, 0.3);
+    background-color: var(--success-bg);
+    color: var(--iu-forest);
+    border-color: rgba(30, 122, 76, 0.3);
   }
 
   /* Profile Details Grid */
@@ -101,8 +102,9 @@
   }
 
   .profile-stat-card {
-    background: #ffffff;
+    background: #FFFFFF;
     border: 1px solid var(--border-subtle);
+    border-top: 3px solid var(--iu-sage);
     border-radius: var(--radius-card);
     padding: 1.5rem;
     box-shadow: var(--shadow-sm);
@@ -145,7 +147,7 @@
   .section-link {
     font-size: var(--font-size-subhead);
     font-weight: 600;
-    color: var(--apple-blue);
+    color: var(--iu-forest);
     text-decoration: none;
   }
   .section-link:hover {
@@ -160,7 +162,7 @@
   }
 
   .content-card {
-    background: #ffffff;
+    background: #FFFFFF;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
     padding: 1.5rem;
@@ -173,7 +175,7 @@
 
   .content-card:hover {
     box-shadow: var(--shadow-md);
-    border-color: var(--apple-blue);
+    border-color: var(--iu-sage);
   }
 
   .card-pill {
@@ -187,33 +189,33 @@
   }
 
   .pill-pending {
-    background-color: rgba(255, 149, 0, 0.12);
-    color: #b45309;
-    border: 1px solid rgba(255, 149, 0, 0.25);
+    background-color: var(--iu-gold-soft);
+    color: #7D5100;
+    border: 1px solid var(--iu-gold-border);
   }
 
   .pill-accepted {
-    background-color: rgba(52, 199, 89, 0.12);
-    color: #1b632c;
-    border: 1px solid rgba(52, 199, 89, 0.25);
+    background-color: var(--success-bg);
+    color: var(--iu-forest);
+    border: 1px solid rgba(30, 122, 76, 0.3);
   }
 
   .pill-rejected {
-    background-color: rgba(255, 59, 48, 0.12);
-    color: #a01a14;
-    border: 1px solid rgba(255, 59, 48, 0.25);
+    background-color: var(--error-bg);
+    color: #93201B;
+    border: 1px solid rgba(196, 49, 43, 0.28);
   }
 
   .pill-type {
-    background-color: var(--ice);
-    color: var(--apple-blue);
-    border: 1px solid rgba(0, 113, 227, 0.2);
+    background-color: var(--iu-sage-soft);
+    color: var(--iu-forest);
+    border: 1px solid var(--iu-sage-border);
   }
 
   /* Empty State Card */
   .empty-state-card {
-    background: #ffffff;
-    border: 1px dashed var(--pebble, #d2d2d7);
+    background: #FFFFFF;
+    border: 1px dashed var(--pebble);
     border-radius: var(--radius-card);
     padding: 2.5rem 1.5rem;
     text-align: center;
@@ -246,7 +248,7 @@
   }
 
   .action-card {
-    background: #ffffff;
+    background: #FFFFFF;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
     padding: 1.5rem;
@@ -262,15 +264,15 @@
   .action-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-md);
-    border-color: var(--apple-blue);
+    border-color: var(--iu-forest);
   }
 
   .action-icon {
     width: 42px;
     height: 42px;
-    background-color: var(--ice);
-    color: var(--apple-blue);
-    border-radius: var(--radius-card);
+    background-color: var(--iu-sage-soft);
+    color: var(--iu-forest);
+    border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -294,7 +296,7 @@
   .action-link {
     font-size: var(--font-size-subhead);
     font-weight: 600;
-    color: var(--apple-blue);
+    color: var(--iu-forest);
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -302,9 +304,10 @@
 
   /* Admin Banner Card */
   .admin-banner {
-    background: linear-gradient(135deg, #0071e3 0%, #0056b3 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--iu-forest) 0%, var(--iu-forest-dark) 100%);
+    color: #FFFFFF;
     border-radius: var(--radius-card);
+    border: 1px solid rgba(242, 230, 167, 0.28);
     padding: 2rem 2.5rem;
     display: flex;
     justify-content: space-between;
@@ -312,7 +315,7 @@
     flex-wrap: wrap;
     gap: 1.25rem;
     margin-bottom: 2rem;
-    box-shadow: 0 4px 14px rgba(0, 113, 227, 0.3);
+    box-shadow: 0 8px 24px rgba(22, 75, 53, 0.22);
   }
 
   .admin-banner h2 {
@@ -320,26 +323,27 @@
     font-size: var(--font-size-title-1);
     font-weight: 700;
     margin-bottom: 0.35rem;
-    color: #ffffff;
+    color: #FFFFFF;
   }
 
   .admin-banner p {
-    color: rgba(255, 255, 255, 0.9);
+    color: #E2EDE6;
     margin: 0;
   }
 
   .admin-banner .btn-white {
-    background: #ffffff;
-    color: #0071e3;
-    font-weight: 600;
-    padding: 0.65rem 1.4rem;
+    background: var(--iu-gold);
+    color: var(--iu-forest);
+    font-weight: 700;
+    padding: 0.65rem 1.45rem;
     border-radius: var(--radius-pill);
     text-decoration: none;
     transition: var(--transition);
   }
 
   .admin-banner .btn-white:hover {
-    background: var(--frost, #f5f5f7);
+    background: #EAD98C;
+    color: var(--iu-forest-dark);
     transform: translateY(-1px);
   }
 </style>
@@ -387,7 +391,7 @@
         </a>
         <form action="/logout" method="POST" id="dashboardLogoutForm" style="margin: 0;">
           <input type="hidden" name="csrf_token" value="{{ user.csrf_token or csrf_token }}">
-          <button type="submit" class="btn btn-secondary btn-sm btn-pill" id="dashboardLogoutBtn" style="color: var(--error, #ff3b30); border-color: rgba(255, 59, 48, 0.3);">
+          <button type="submit" class="btn btn-secondary btn-sm btn-pill" id="dashboardLogoutBtn" style="color: var(--error, #B42318); border-color: rgba(180, 35, 24, 0.3);">
             Çıkış Yap
           </button>
         </form>

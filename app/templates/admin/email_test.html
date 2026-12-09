@@ -112,32 +112,33 @@
   }
 
   .pill-ok {
-    background: rgba(52, 199, 89, 0.14);
-    color: #1b632c;
+    background: var(--success-bg, #E8F5EE);
+    color: var(--iu-forest, #164B35);
   }
 
   .pill-warn {
-    background: rgba(255, 159, 10, 0.16);
-    color: #9a4b00;
+    background: var(--iu-gold-soft, #FBF7DF);
+    color: #7D5100;
+    border: 1px solid var(--iu-gold-border, #DFCE7A);
   }
 
   .pill-err {
-    background: rgba(255, 59, 48, 0.14);
-    color: #a01a14;
+    background: var(--error-bg, #FDECEC);
+    color: #93201B;
   }
 
   .pill-info {
-    background: rgba(0, 113, 227, 0.12);
-    color: var(--apple-blue, #0071e3);
+    background: var(--iu-sage-soft, #EDF4EF);
+    color: var(--iu-forest, #164B35);
   }
 
   .sandbox-banner {
     margin-top: 1.25rem;
     padding: 0.9rem 1rem;
     border-radius: 8px;
-    background: rgba(255, 159, 10, 0.1);
-    border: 1px solid rgba(255, 159, 10, 0.3);
-    color: #7c3f00;
+    background: var(--iu-gold-soft, #FBF7DF);
+    border: 1px solid var(--iu-gold-border, #DFCE7A);
+    color: var(--iu-forest, #164B35);
     font-size: 0.825rem;
     line-height: 1.5;
   }
@@ -150,7 +151,7 @@
     display: block;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--carbon, #1d1d1f);
+    color: var(--carbon, #1A241F);
     margin-bottom: 0.45rem;
   }
 
@@ -159,22 +160,22 @@
     box-sizing: border-box;
     padding: 0.7rem 0.9rem;
     border-radius: 8px;
-    border: 1px solid var(--pebble, #d2d2d7);
+    border: 1px solid var(--pebble, #E5E3D8);
     font-size: 0.925rem;
-    color: var(--carbon, #1d1d1f);
-    background: #ffffff;
+    color: var(--carbon, #1A241F);
+    background: #FFFFFF;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .email-form-input:focus {
     outline: none;
-    border-color: var(--apple-blue, #0071e3);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.14);
+    border-color: var(--iu-forest, #164B35);
+    box-shadow: 0 0 0 3px var(--focus-ring, rgba(22, 75, 53, 0.2));
   }
 
   .email-form-help {
     font-size: 0.775rem;
-    color: var(--mist, #858585);
+    color: var(--mist, #66756D);
     margin-top: 0.4rem;
     line-height: 1.45;
   }
@@ -187,9 +188,9 @@
     width: 100%;
     padding: 0.75rem 1.25rem;
     border: none;
-    border-radius: 8px;
-    background: var(--apple-blue, #0071e3);
-    color: #ffffff;
+    border-radius: 9999px;
+    background: var(--iu-forest, #164B35);
+    color: #FFFFFF;
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
@@ -197,7 +198,7 @@
   }
 
   .email-submit-btn:hover {
-    background: #0062c4;
+    background: var(--iu-forest-dark, #0F3727);
   }
 
   .email-submit-btn:active {
@@ -214,7 +215,7 @@
     display: none;
     margin-top: 0.65rem;
     font-size: 0.8rem;
-    color: var(--graphite, #474747);
+    color: var(--graphite, #46544D);
     text-align: center;
   }
 
@@ -231,22 +232,22 @@
   }
 
   .result-sent {
-    background: rgba(52, 199, 89, 0.1);
-    border: 1px solid rgba(52, 199, 89, 0.35);
-    color: #165224;
+    background: var(--success-bg, #E8F5EE);
+    border: 1px solid rgba(30, 122, 76, 0.35);
+    color: var(--iu-forest, #164B35);
   }
 
   .result-skipped {
-    background: rgba(0, 113, 227, 0.08);
-    border: 1px solid rgba(0, 113, 227, 0.28);
-    color: #094482;
+    background: var(--iu-sage-soft, #EDF4EF);
+    border: 1px solid var(--iu-sage-border, rgba(111, 152, 123, 0.34));
+    color: var(--iu-forest, #164B35);
   }
 
   .result-failed,
   .result-rate_limited {
-    background: rgba(255, 59, 48, 0.09);
-    border: 1px solid rgba(255, 59, 48, 0.3);
-    color: #8f1610;
+    background: var(--error-bg, #FDECEC);
+    border: 1px solid rgba(196, 49, 43, 0.3);
+    color: #93201B;
   }
 
   .result-meta {
@@ -362,7 +363,7 @@
     {% endif %}
 
     {% if smtp_status.test_mode_suppressed %}
-      <div class="sandbox-banner" style="background: rgba(0, 113, 227, 0.08); border-color: rgba(0, 113, 227, 0.25); color: #094482;">
+      <div class="sandbox-banner" style="background: var(--iu-sage-soft); border-color: var(--iu-sage-border); color: var(--iu-forest);">
         <strong>Test Ortamı Koruması:</strong> Otomatik test ortamında gerçek SMTP gönderimleri güvenlik gereği bastırılmaktadır.
       </div>
     {% endif %}

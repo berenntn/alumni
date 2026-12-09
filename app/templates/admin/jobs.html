@@ -7,8 +7,8 @@
 <style>
   .admin-table-card {
     background: #ffffff;
-    border: 1px solid var(--pebble, #e2e2e5);
-    border-radius: var(--radius-card, 8px);
+    border: 1px solid var(--pebble, #E5E3D8);
+    border-radius: var(--radius-card, 12px);
     box-shadow: var(--shadow-sm);
     overflow: hidden;
   }
@@ -21,20 +21,20 @@
   }
 
   .admin-table th {
-    background: #fafafc;
+    background: var(--iu-ivory-deep, #F3F1E8);
     padding: 0.85rem 1.25rem;
     font-weight: 600;
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--mist, #858585);
-    border-bottom: 1px solid var(--pebble, #e2e2e5);
+    color: var(--iu-forest, #164B35);
+    border-bottom: 1px solid var(--pebble, #E5E3D8);
   }
 
   .admin-table td {
     padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--pebble, #e2e2e5);
-    color: var(--carbon, #1d1d1f);
+    border-bottom: 1px solid var(--pebble, #E5E3D8);
+    color: var(--carbon, #1A241F);
     vertical-align: middle;
   }
 
@@ -43,7 +43,7 @@
   }
 
   .admin-table tr:hover td {
-    background: #fbfbfd;
+    background: #FCFCF8;
   }
 
   .action-btn-group {
@@ -52,30 +52,31 @@
   }
 
   .btn-sm-action {
-    padding: 0.3rem 0.65rem;
+    padding: 0.32rem 0.7rem;
     font-size: 0.75rem;
     font-weight: 600;
     border-radius: 6px;
-    border: 1px solid var(--pebble, #e2e2e5);
+    border: 1px solid var(--pebble, #E5E3D8);
     background: #ffffff;
-    color: var(--graphite, #474747);
+    color: var(--graphite, #46544D);
     cursor: pointer;
     transition: all 0.15s ease;
   }
 
   .btn-sm-action:hover {
-    border-color: var(--apple-blue, #0071e3);
-    color: var(--apple-blue, #0071e3);
+    border-color: var(--iu-forest, #164B35);
+    color: var(--iu-forest, #164B35);
+    background: var(--iu-sage-soft, #EDF4EF);
   }
 
   .btn-sm-delete {
-    color: var(--error, #ff3b30);
+    color: var(--error, #B42318);
   }
 
   .btn-sm-delete:hover {
-    background: rgba(255, 59, 48, 0.08);
-    border-color: rgba(255, 59, 48, 0.3);
-    color: #a01a14;
+    background: var(--error-bg, rgba(180, 35, 24, 0.09));
+    border-color: rgba(180, 35, 24, 0.3);
+    color: #8F1D14;
   }
 
   .admin-form-group {
@@ -86,23 +87,27 @@
     display: block;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--carbon, #1d1d1f);
+    color: var(--carbon, #1A241F);
     margin-bottom: 0.35rem;
   }
 
   .admin-form-input, .admin-form-select, .admin-form-textarea {
     width: 100%;
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--pebble, #e2e2e5);
-    border-radius: 6px;
+    border: 1px solid var(--pebble, #E5E3D8);
+    border-radius: 8px;
     font-size: 0.875rem;
+    color: var(--carbon, #1A241F);
+    background: #ffffff;
     outline: none;
     box-sizing: border-box;
     font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .admin-form-input:focus, .admin-form-select:focus, .admin-form-textarea:focus {
-    border-color: var(--apple-blue, #0071e3);
+    border-color: var(--iu-forest, #164B35);
+    box-shadow: 0 0 0 3px var(--focus-ring, rgba(22, 75, 53, 0.2));
   }
 </style>
 {% endblock %}
@@ -271,8 +276,8 @@
 <!-- Modal: Delete Job -->
 <div class="admin-modal-backdrop" id="deleteJobModal">
   <div class="admin-modal">
-    <div class="admin-modal-header" style="background: rgba(255, 59, 48, 0.06);">
-      <h3 class="admin-modal-title" style="color: var(--error, #ff3b30);">İş İlanını Sil</h3>
+    <div class="admin-modal-header" style="background: var(--error-bg, rgba(180, 35, 24, 0.08));">
+      <h3 class="admin-modal-title" style="color: var(--error, #B42318);">İş İlanını Sil</h3>
       <button type="button" class="admin-modal-close" onclick="closeModal('deleteJobModal')">&times;</button>
     </div>
     <form id="deleteJobForm" method="POST" action="">
@@ -284,7 +289,7 @@
       </div>
       <div class="admin-modal-footer">
         <button type="button" class="btn btn-outline" onclick="closeModal('deleteJobModal')">İptal</button>
-        <button type="submit" class="btn" style="background: var(--error, #ff3b30); color: #ffffff; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer;">
+        <button type="submit" class="btn" style="background: var(--error, #B42318); color: #ffffff; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer;">
           Evet, İlanı Sil
         </button>
       </div>

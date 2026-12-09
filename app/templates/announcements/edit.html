@@ -11,7 +11,7 @@ Duyuru Bulunamadı | 404
 {% block extra_head %}
 <style>
   .edit-hero {
-    background: #ffffff;
+    background: linear-gradient(180deg, #FFFFFF 0%, var(--iu-ivory) 100%);
     color: var(--carbon);
     padding: 3rem 1.5rem;
     border-bottom: 1px solid var(--border-subtle);
@@ -85,8 +85,8 @@ Duyuru Bulunamadı | 404
 
   .form-input:focus, .form-textarea:focus {
     outline: none;
-    border-color: var(--apple-blue);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
+    border-color: var(--iu-forest);
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 
   .edit-actions {
@@ -111,8 +111,8 @@ Duyuru Bulunamadı | 404
 
   .alert-error {
     background-color: var(--error-bg);
-    border: 1px solid rgba(255, 59, 48, 0.3);
-    color: #a01a14;
+    border: 1px solid rgba(180, 35, 24, 0.25);
+    color: var(--error);
   }
 
   @media (max-width: 768px) {

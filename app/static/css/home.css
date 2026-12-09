@@ -1,15 +1,15 @@
 /* ==========================================================================
-   Apple.com-Inspired Homepage Styles
-   Istanbul University Alumni Management & Tracking System
+   Istanbul University Alumni Homepage Styles
+   İstanbul Üniversitesi Mezun Takip Sistemi
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. Apple Hero Section
+   1. Hero Section
    -------------------------------------------------------------------------- */
 .apple-hero {
   position: relative;
-  background: radial-gradient(circle at 50% 20%, #ffffff 0%, var(--frost) 100%);
-  padding: 6.5rem 1.5rem 5rem;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, #FFFFFF 0%, var(--iu-ivory) 78%, #F4F2E8 100%);
+  padding: 5.75rem 1.5rem 4.75rem;
   text-align: center;
   border-bottom: 1px solid var(--pebble);
   overflow: hidden;
@@ -24,17 +24,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  background-color: var(--ice);
-  color: var(--apple-blue);
-  border: 1px solid rgba(0, 113, 227, 0.2);
-  padding: 0.35rem 1rem;
+  gap: 0.55rem;
+  background-color: var(--iu-gold-soft);
+  color: var(--iu-forest);
+  border: 1px solid var(--iu-gold-border);
+  padding: 0.4rem 1.05rem;
   border-radius: var(--radius-pill);
   font-size: var(--font-size-footnote);
-  font-weight: 500;
-  letter-spacing: 0.2px;
+  font-weight: 600;
+  letter-spacing: 0.15px;
   margin-bottom: 1.75rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 3px rgba(22, 75, 53, 0.06);
   max-width: 100%;
   box-sizing: border-box;
 }
@@ -42,34 +42,34 @@
 .hero-badge .badge-dot {
   width: 7px;
   height: 7px;
-  background-color: var(--apple-blue);
+  background-color: var(--iu-forest);
   border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.25);
+  box-shadow: 0 0 0 3px var(--iu-gold);
 }
 
 .hero-headline {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5.5vw, 4.25rem);
+  font-size: clamp(2.4rem, 5.2vw, 4rem);
   font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   color: var(--carbon);
   margin-bottom: 1.25rem;
 }
 
 .hero-headline .hero-gradient-text {
   display: block;
-  background: linear-gradient(135deg, var(--apple-blue) 0%, #1e40af 100%);
+  background: linear-gradient(135deg, var(--iu-forest) 0%, #27694C 55%, var(--iu-sage) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .hero-lead {
   font-family: var(--font-text);
-  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  font-size: clamp(1.05rem, 1.9vw, 1.25rem);
   font-weight: 400;
   color: var(--graphite);
-  line-height: 1.55;
+  line-height: 1.6;
   max-width: 680px;
   margin: 0 auto 2.5rem;
   letter-spacing: -0.01em;
@@ -87,7 +87,7 @@
 .btn-lg {
   padding: 0.85rem 2rem;
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: var(--radius-pill);
 }
 
@@ -102,9 +102,9 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.85rem;
-  background: #ffffff;
+  gap: 0.45rem;
+  padding: 0.4rem 0.9rem;
+  background: #FFFFFF;
   border: 1px solid var(--pebble);
   border-radius: var(--radius-pill);
   color: var(--graphite);
@@ -115,24 +115,24 @@
 }
 
 .chip:hover {
-  background: var(--ice);
-  border-color: var(--apple-blue);
-  color: var(--apple-blue);
+  background: var(--iu-sage-soft);
+  border-color: var(--iu-sage);
+  color: var(--iu-forest);
   transform: translateY(-1px);
 }
 
 .chip svg {
   width: 14px;
   height: 14px;
-  color: var(--apple-blue);
+  color: var(--iu-forest);
 }
 
 /* --------------------------------------------------------------------------
-   2. Apple Dashboard Metrics Ribbon
+   2. Dashboard Metrics Ribbon
    -------------------------------------------------------------------------- */
 .metrics-section {
   padding: 3.5rem 1.5rem;
-  background: var(--frost);
+  background: var(--iu-ivory);
   border-bottom: 1px solid var(--pebble);
 }
 
@@ -148,8 +148,9 @@
 }
 
 .metric-widget {
-  background: #ffffff;
+  background: #FFFFFF;
   border: 1px solid var(--pebble);
+  border-top: 3px solid var(--iu-sage);
   border-radius: var(--radius-card);
   padding: 1.75rem;
   box-shadow: var(--shadow-sm);
@@ -163,7 +164,8 @@
 .metric-widget:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
-  border-color: var(--mist);
+  border-color: var(--iu-sage);
+  border-top-color: var(--iu-forest);
 }
 
 .metric-widget-top {
@@ -174,11 +176,11 @@
 }
 
 .metric-icon-box {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: var(--radius-sm);
-  background-color: var(--ice);
-  color: var(--apple-blue);
+  background-color: var(--iu-sage-soft);
+  color: var(--iu-forest);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -191,21 +193,22 @@
 
 .metric-badge {
   font-size: var(--font-size-caption-1);
-  font-weight: 500;
-  color: #248a3d;
-  background-color: var(--success-bg);
-  padding: 0.2rem 0.6rem;
+  font-weight: 600;
+  color: var(--iu-forest);
+  background-color: var(--iu-gold-soft);
+  border: 1px solid var(--iu-gold-border);
+  padding: 0.2rem 0.65rem;
   border-radius: var(--radius-pill);
 }
 
 .metric-value {
   font-family: var(--font-display);
-  font-size: 2.5rem;
+  font-size: 2.35rem;
   font-weight: 700;
-  color: var(--carbon);
+  color: var(--iu-forest);
   letter-spacing: -0.03em;
   line-height: 1;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.45rem;
 }
 
 .metric-label {
@@ -226,7 +229,7 @@
    -------------------------------------------------------------------------- */
 .bento-section {
   padding: 5rem 1.5rem;
-  background: #ffffff;
+  background: #FFFFFF;
   border-bottom: 1px solid var(--pebble);
 }
 
@@ -238,7 +241,7 @@
 }
 
 .bento-card {
-  background: var(--frost);
+  background: var(--iu-ivory);
   border: 1px solid var(--pebble);
   border-radius: var(--radius-card);
   padding: 2.25rem 2rem;
@@ -253,10 +256,10 @@
 }
 
 .bento-card:hover {
-  background: #ffffff;
+  background: #FFFFFF;
   transform: translateY(-3px);
   box-shadow: var(--shadow-lg);
-  border-color: var(--apple-blue);
+  border-color: var(--iu-forest);
 }
 
 .bento-card-header {
@@ -270,19 +273,20 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-sm);
-  background: #ffffff;
+  background: #FFFFFF;
   border: 1px solid var(--pebble);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--apple-blue);
+  color: var(--iu-forest);
   box-shadow: var(--shadow-sm);
+  transition: var(--transition);
 }
 
 .bento-card:hover .bento-icon-wrapper {
-  background: var(--apple-blue);
-  color: #ffffff;
-  border-color: var(--apple-blue);
+  background: var(--iu-forest);
+  color: var(--iu-gold);
+  border-color: var(--iu-forest);
 }
 
 .bento-icon-wrapper svg {
@@ -292,12 +296,12 @@
 
 .bento-tag {
   font-size: var(--font-size-caption-1);
-  font-weight: 500;
+  font-weight: 600;
   padding: 0.25rem 0.75rem;
   border-radius: var(--radius-pill);
-  background: #ffffff;
-  color: var(--graphite);
-  border: 1px solid var(--pebble);
+  background: #FFFFFF;
+  color: var(--iu-forest);
+  border: 1px solid var(--iu-sage-border);
 }
 
 .bento-title {
@@ -312,7 +316,7 @@
 .bento-desc {
   font-size: var(--font-size-subhead);
   color: var(--graphite);
-  line-height: 1.5;
+  line-height: 1.55;
   margin-bottom: 1.5rem;
   flex-grow: 1;
 }
@@ -320,7 +324,7 @@
 .bento-action-link {
   font-size: var(--font-size-subhead);
   font-weight: 600;
-  color: var(--apple-blue);
+  color: var(--iu-forest);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -329,7 +333,7 @@
 
 .bento-card:hover .bento-action-link {
   gap: 0.6rem;
-  color: var(--link-blue);
+  color: var(--iu-forest-dark);
 }
 
 /* --------------------------------------------------------------------------
@@ -337,7 +341,7 @@
    -------------------------------------------------------------------------- */
 .feeds-section {
   padding: 5rem 1.5rem;
-  background: var(--frost);
+  background: var(--iu-ivory);
   border-bottom: 1px solid var(--pebble);
 }
 
@@ -364,7 +368,7 @@
   justify-content: space-between;
   margin-bottom: 1.25rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--pebble);
+  border-bottom: 2px solid var(--pebble);
 }
 
 .feed-column-title {
@@ -380,13 +384,13 @@
 .feed-column-title svg {
   width: 20px;
   height: 20px;
-  color: var(--apple-blue);
+  color: var(--iu-forest);
 }
 
 .feed-see-all {
   font-size: var(--font-size-footnote);
-  font-weight: 500;
-  color: var(--apple-blue);
+  font-weight: 600;
+  color: var(--iu-forest);
   text-decoration: none;
 }
 
@@ -401,7 +405,7 @@
 }
 
 .feed-item-card {
-  background: #ffffff;
+  background: #FFFFFF;
   border: 1px solid var(--pebble);
   border-radius: var(--radius-card);
   padding: 1.5rem;
@@ -412,13 +416,14 @@
 .feed-item-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-md);
-  border-color: var(--apple-blue);
+  border-color: var(--iu-sage);
 }
 
 .feed-item-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   margin-bottom: 0.5rem;
 }
 
@@ -432,18 +437,19 @@
 
 .feed-pill {
   font-size: var(--font-size-caption-2);
-  font-weight: 500;
-  padding: 0.15rem 0.6rem;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
   border-radius: var(--radius-pill);
-  background: var(--ice);
-  color: var(--apple-blue);
-  border: 1px solid rgba(0, 113, 227, 0.2);
+  background: var(--iu-sage-soft);
+  color: var(--iu-forest);
+  border: 1px solid var(--iu-sage-border);
+  white-space: nowrap;
 }
 
 .feed-item-text {
   font-size: var(--font-size-footnote);
   color: var(--graphite);
-  line-height: 1.5;
+  line-height: 1.55;
   margin: 0.5rem 0 1rem;
 }
 
@@ -456,40 +462,52 @@
 }
 
 /* --------------------------------------------------------------------------
-   5. Call to Action Banner
+   5. Call to Action Banner (Dark Forest Green + Soft Yellow Accent)
    -------------------------------------------------------------------------- */
 .cta-banner-section {
   padding: 4rem 1.5rem 5rem;
-  background: var(--frost);
+  background: var(--iu-ivory);
 }
 
 .cta-banner-card {
-  background: linear-gradient(135deg, var(--carbon) 0%, #2a2a2e 100%);
-  color: #ffffff;
-  border-radius: var(--radius-card);
+  background: linear-gradient(135deg, var(--iu-forest) 0%, var(--iu-forest-dark) 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
   padding: 3.5rem 2.5rem;
   text-align: center;
   max-width: var(--max-width);
   margin: 0 auto;
   box-shadow: var(--shadow-lg);
-  border: 1px solid #38383c;
+  border: 1px solid rgba(242, 230, 167, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-banner-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--iu-sage) 0%, var(--iu-gold) 50%, var(--iu-sage) 100%);
 }
 
 .cta-banner-card h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-size: clamp(1.75rem, 3.5vw, 2.4rem);
   font-weight: 700;
-  color: #ffffff;
+  color: #FFFFFF;
   margin-bottom: 0.75rem;
   letter-spacing: -0.02em;
 }
 
 .cta-banner-card p {
   font-size: var(--font-size-body);
-  color: #cbd5e1;
+  color: #E2EDE6;
   max-width: 600px;
   margin: 0 auto 2rem;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .cta-banner-buttons {
@@ -498,6 +516,19 @@
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.cta-banner-card .btn-primary {
+  background-color: var(--iu-gold);
+  border-color: var(--iu-gold);
+  color: var(--iu-forest) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.cta-banner-card .btn-primary:hover {
+  background-color: #EAD98C;
+  border-color: #EAD98C;
+  color: var(--iu-forest-dark) !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -569,7 +600,7 @@
     padding: 1.5rem 1.25rem;
   }
   .cta-banner-card {
-    padding: 2rem 1.25rem;
+    padding: 2.25rem 1.25rem;
   }
   .cta-banner-card h2 {
     font-size: 1.5rem;

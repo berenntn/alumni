@@ -6,7 +6,7 @@
 <style>
   /* Announcements View Page Styles */
   .announcements-hero {
-    background: #ffffff;
+    background: linear-gradient(180deg, #FFFFFF 0%, var(--iu-ivory) 100%);
     color: var(--carbon);
     padding: 3rem 1.5rem;
     border-bottom: 1px solid var(--border-subtle);
@@ -34,15 +34,15 @@
   }
 
   .announcements-stats-pill {
-    background-color: var(--ice);
-    border: 1px solid var(--border-subtle);
+    background-color: var(--iu-gold-soft);
+    border: 1px solid var(--iu-gold-border);
     padding: 0.5rem 1.15rem;
     border-radius: var(--radius-pill);
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-weight: 500;
-    color: var(--apple-blue);
+    font-weight: 600;
+    color: var(--iu-forest);
   }
 
   /* Alerts */
@@ -59,15 +59,15 @@
   }
 
   .alert-success {
-    background-color: #ecfdf5;
-    border: 1px solid #a7f3d0;
-    color: #065f46;
+    background-color: var(--iu-sage-soft);
+    border: 1px solid var(--iu-sage-border);
+    color: var(--iu-forest);
   }
 
   .alert-error {
-    background-color: #fef2f2;
-    border: 1px solid #fecaca;
-    color: #991b1b;
+    background-color: var(--error-bg);
+    border: 1px solid rgba(180, 35, 24, 0.25);
+    color: var(--error);
   }
 
   .alert-icon {
@@ -161,8 +161,8 @@
 
   .form-input:focus, .form-textarea:focus {
     outline: none;
-    border-color: var(--apple-blue);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
+    border-color: var(--iu-forest);
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 
   .form-actions {
@@ -184,8 +184,8 @@
   }
 
   .announcements-table th {
-    background-color: var(--frost);
-    color: var(--graphite);
+    background-color: var(--iu-ivory-deep);
+    color: var(--iu-forest);
     font-weight: 600;
     font-size: 0.8rem;
     text-transform: uppercase;
@@ -202,13 +202,13 @@
   }
 
   .announcements-table tr:hover td {
-    background-color: var(--ice);
+    background-color: #FCFCF8;
   }
 
   .announcement-badge-id {
     display: inline-block;
     padding: 0.2rem 0.6rem;
-    background-color: var(--frost);
+    background-color: var(--iu-ivory-deep);
     color: var(--carbon);
     border: 1px solid var(--pebble);
     border-radius: var(--radius-pill);
@@ -245,9 +245,9 @@
   }
 
   .btn-danger:hover {
-    background-color: #d70015;
+    background-color: #911B12;
     color: #ffffff;
-    box-shadow: 0 4px 10px rgba(255, 59, 48, 0.25);
+    box-shadow: 0 4px 10px rgba(180, 35, 24, 0.22);
   }
 
   /* Empty State */

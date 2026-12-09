@@ -1,55 +1,77 @@
 /* ==========================================================================
-   Apple-Inspired Design System - Brand & Design Tokens
-   Istanbul University Alumni Management & Tracking System
+   Istanbul University Corporate Design System - Brand & Design Tokens
+   İstanbul Üniversitesi Mezun Takip Sistemi
    ========================================================================== */
 
 :root {
   /* ------------------------------------------------------------------------
-     Apple Color Palette
+     Istanbul University Primary Palette
      ------------------------------------------------------------------------ */
-  --apple-blue: #0071e3;
-  --link-blue: #0066cc;
-  --signal-blue: #2997ff;
-  --carbon: #1d1d1f;
-  --frost: #f5f5f7;
-  --ice: #f4f8fb;
-  --smoke: #333333;
-  --graphite: #474747;
-  --ash: #707070;
-  --mist: #858585;
-  --pebble: #e2e2e5;
+  --iu-forest: #164B35;        /* Primary: Dark Forest Green */
+  --iu-forest-dark: #0F3727;   /* Hover / Deep Forest */
+  --iu-forest-mid: #1F6246;    /* Elevated / Gradient Mid Forest */
+  --iu-sage: #6F987B;          /* Secondary: Sage Green */
+  --iu-sage-soft: #EDF4EF;     /* Soft Sage Tint for Badges & Icon Containers */
+  --iu-sage-border: rgba(111, 152, 123, 0.34);
+  --iu-gold: #F2E6A7;          /* Accent: Soft Yellow (Measured Accent) */
+  --iu-gold-soft: #FBF7DF;     /* Very Soft Yellow Tint */
+  --iu-gold-border: #DFCE7A;   /* Subtle Warm Gold Border */
+  --iu-ivory: #FAF9F3;         /* Page Background: Warm Off-White */
+  --iu-ivory-deep: #F3F1E8;    /* Subtle Warm Surface (Table Headers / Footer) */
 
-  /* Aliased with --color-* prefix for compatibility */
-  --color-apple-blue: #0071e3;
-  --color-link-blue: #0066cc;
-  --color-signal-blue: #2997ff;
-  --color-carbon: #1d1d1f;
-  --color-frost: #f5f5f7;
-  --color-ice: #f4f8fb;
-  --color-smoke: #333333;
-  --color-graphite: #474747;
-  --color-ash: #707070;
-  --color-mist: #858585;
-  --color-pebble: #e2e2e5;
+  /* Warm Accessible Neutrals */
+  --carbon: #1A241F;           /* Primary Ink (AAA contrast on ivory & white) */
+  --smoke: #2E3B35;
+  --graphite: #46544D;         /* Secondary Body Text (AA+ contrast) */
+  --ash: #5E6D65;
+  --mist: #66756D;             /* Muted Caption / Meta Text (AA contrast) */
+  --pebble: #E5E3D8;           /* Warm Subtle Border */
+
+  /* Focus & Subtle Primary Overlays */
+  --primary-soft: rgba(22, 75, 53, 0.08);
+  --primary-soft-hover: rgba(22, 75, 53, 0.13);
+  --primary-border: rgba(22, 75, 53, 0.22);
+  --focus-ring: rgba(22, 75, 53, 0.20);
+
+  /* Backward-Compatible Legacy Token Aliases */
+  --apple-blue: var(--iu-forest);
+  --link-blue: var(--iu-forest-dark);
+  --signal-blue: var(--iu-sage);
+  --frost: var(--iu-ivory);
+  --ice: var(--iu-sage-soft);
+
+  --color-apple-blue: var(--iu-forest);
+  --color-link-blue: var(--iu-forest-dark);
+  --color-signal-blue: var(--iu-sage);
+  --color-carbon: var(--carbon);
+  --color-frost: var(--iu-ivory);
+  --color-ice: var(--iu-sage-soft);
+  --color-smoke: var(--smoke);
+  --color-graphite: var(--graphite);
+  --color-ash: var(--ash);
+  --color-mist: var(--mist);
+  --color-pebble: var(--pebble);
 
   /* Semantic Theme Mappings */
-  --color-primary: var(--apple-blue);
-  --color-primary-light: var(--signal-blue);
-  --color-accent: var(--apple-blue);
-  --color-bg: var(--frost);
-  --color-surface: #ffffff;
+  --color-primary: var(--iu-forest);
+  --color-primary-hover: var(--iu-forest-dark);
+  --color-primary-light: var(--iu-sage);
+  --color-secondary: var(--iu-sage);
+  --color-accent: var(--iu-gold);
+  --color-bg: var(--iu-ivory);
+  --color-surface: #FFFFFF;
   --color-text: var(--carbon);
   --color-text-muted: var(--graphite);
   --color-border: var(--pebble);
-  --color-success: #34c759;
-  --color-warning: #ff9f0a;
-  --color-error: #ff3b30;
+  --color-success: #1E7A4C;
+  --color-warning: #9A6300;
+  --color-error: #C4312B;
 
   /* ------------------------------------------------------------------------
      Typography
      ------------------------------------------------------------------------ */
-  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  --font-text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-text: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-heading: var(--font-display);
   --font-body: var(--font-text);
   --font-mono: SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, monospace;
@@ -60,7 +82,7 @@
   --font-size-title-2: 1.375rem;     /* 22px */
   --font-size-title-3: 1.25rem;      /* 20px */
   --font-size-headline: 1.0625rem;   /* 17px */
-  --font-size-body: 1.0625rem;       /* 17px */
+  --font-size-body: 1rem;            /* 16px */
   --font-size-callout: 1rem;         /* 16px */
   --font-size-subhead: 0.9375rem;    /* 15px */
   --font-size-footnote: 0.8125rem;   /* 13px */
@@ -86,13 +108,13 @@
   /* ------------------------------------------------------------------------
      Corner Radii & Geometry
      ------------------------------------------------------------------------ */
-  --radius-card: 8px;
-  --radius-image: 8px;
+  --radius-card: 12px;
+  --radius-image: 10px;
   --radius-input: 8px;
-  --radius: 8px;
+  --radius: 10px;
   --radius-pill: 9999px;
   --radius-full: 9999px;
   --radius-sm: 8px;
-  --radius-md: 8px;
-  --radius-lg: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 }

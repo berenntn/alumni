@@ -6,7 +6,7 @@
   <title>{% block title %}Yönetim Paneli | {{ app_title_tr }}{% endblock %}</title>
   
   <!-- Favicon -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230071e3'/><text x='50%' y='65%' font-size='48' font-weight='bold' fill='%23ffffff' text-anchor='middle'>İÜ</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23164B35'/><text x='50%' y='66%' font-size='48' font-weight='bold' fill='%23F2E6A7' text-anchor='middle'>İÜ</text></svg>">
 
   <!-- Design System -->
   <link rel="stylesheet" href="/static/css/brand.css">
@@ -17,14 +17,15 @@
     .admin-layout {
       display: flex;
       min-height: 100vh;
-      background: var(--frost, #f5f5f7);
+      background: var(--iu-ivory, #FAF9F3);
     }
 
     /* Admin Sidebar */
     .admin-sidebar {
-      width: 260px;
-      background: #ffffff;
-      border-right: 1px solid var(--pebble, #e2e2e5);
+      width: 264px;
+      background: #FFFFFF;
+      border-right: 1px solid var(--pebble, #E5E3D8);
+      border-top: 3px solid var(--iu-forest, #164B35);
       display: flex;
       flex-direction: column;
       position: sticky;
@@ -34,32 +35,34 @@
     }
 
     .admin-sidebar-header {
-      padding: 1.5rem;
-      border-bottom: 1px solid var(--pebble, #e2e2e5);
+      padding: 1.4rem 1.5rem;
+      border-bottom: 1px solid var(--pebble, #E5E3D8);
       display: flex;
       align-items: center;
       gap: 0.75rem;
     }
 
     .admin-logo-badge {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      background: var(--apple-blue, #0071e3);
-      color: #ffffff;
+      background: linear-gradient(145deg, var(--iu-forest, #164B35) 0%, var(--iu-forest-dark, #0F3727) 100%);
+      color: var(--iu-gold, #F2E6A7);
+      border: 1px solid rgba(242, 230, 167, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
       font-size: 1.05rem;
       font-family: var(--font-display);
+      box-shadow: 0 2px 6px rgba(22, 75, 53, 0.2);
     }
 
     .admin-logo-text {
       font-family: var(--font-display);
       font-weight: 700;
       font-size: 1.05rem;
-      color: var(--carbon, #1d1d1f);
+      color: var(--iu-forest, #164B35);
       letter-spacing: -0.01em;
     }
 
@@ -74,7 +77,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--mist, #858585);
+      color: var(--mist, #66756D);
       padding: 0.5rem 0.75rem;
       margin-bottom: 0.25rem;
     }
@@ -87,21 +90,22 @@
       border-radius: 8px;
       font-size: 0.875rem;
       font-weight: 500;
-      color: var(--graphite, #474747);
+      color: var(--graphite, #46544D);
       text-decoration: none;
       transition: all 0.15s ease;
       margin-bottom: 0.2rem;
     }
 
     .admin-nav-item:hover {
-      background: rgba(0, 113, 227, 0.06);
-      color: var(--apple-blue, #0071e3);
+      background: var(--iu-sage-soft, #EDF4EF);
+      color: var(--iu-forest, #164B35);
     }
 
     .admin-nav-item.active {
-      background: var(--apple-blue, #0071e3);
-      color: #ffffff;
+      background: var(--iu-forest, #164B35);
+      color: #FFFFFF;
       font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--iu-gold, #F2E6A7);
     }
 
     .admin-nav-item svg {
@@ -112,8 +116,8 @@
 
     .admin-sidebar-footer {
       padding: 1rem 1.25rem;
-      border-top: 1px solid var(--pebble, #e2e2e5);
-      background: #fafafc;
+      border-top: 1px solid var(--pebble, #E5E3D8);
+      background: var(--iu-ivory, #FAF9F3);
     }
 
     .admin-user-profile {
@@ -127,13 +131,14 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: var(--carbon, #1d1d1f);
-      color: #ffffff;
+      background: var(--iu-forest, #164B35);
+      color: var(--iu-gold, #F2E6A7);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 0.8125rem;
+      flex-shrink: 0;
     }
 
     .admin-user-info {
@@ -143,7 +148,7 @@
     .admin-user-name {
       font-size: 0.8125rem;
       font-weight: 600;
-      color: var(--carbon, #1d1d1f);
+      color: var(--carbon, #1A241F);
       white-space: nowrap;
       text-overflow: ellipsis;
       overflow: hidden;
@@ -151,7 +156,7 @@
 
     .admin-user-role {
       font-size: 0.6875rem;
-      color: var(--apple-blue, #0071e3);
+      color: var(--iu-forest, #164B35);
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -168,10 +173,11 @@
     /* Top Bar */
     .admin-topbar {
       height: 64px;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--pebble, #e2e2e5);
+      background: rgba(250, 249, 243, 0.90);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 3px solid var(--iu-forest, #164B35);
+      border-bottom: 1px solid var(--pebble, #E5E3D8);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -183,19 +189,19 @@
 
     .admin-breadcrumb {
       font-size: 0.875rem;
-      color: var(--graphite, #474747);
+      color: var(--graphite, #46544D);
       display: flex;
       align-items: center;
       gap: 0.5rem;
     }
 
     .admin-breadcrumb a {
-      color: var(--mist, #858585);
+      color: var(--mist, #66756D);
       text-decoration: none;
     }
 
     .admin-breadcrumb a:hover {
-      color: var(--apple-blue, #0071e3);
+      color: var(--iu-forest, #164B35);
     }
 
     .admin-topbar-actions {
@@ -209,25 +215,26 @@
       align-items: center;
       gap: 0.35rem;
       font-size: 0.8125rem;
-      font-weight: 500;
-      color: var(--graphite, #474747);
+      font-weight: 600;
+      color: var(--iu-forest, #164B35);
       text-decoration: none;
-      padding: 0.4rem 0.85rem;
-      border-radius: 6px;
-      border: 1px solid var(--pebble, #e2e2e5);
-      background: #ffffff;
+      padding: 0.42rem 0.9rem;
+      border-radius: 9999px;
+      border: 1px solid var(--iu-sage-border, rgba(111, 152, 123, 0.34));
+      background: #FFFFFF;
       transition: all 0.15s ease;
     }
 
     .admin-btn-portal:hover {
-      border-color: var(--apple-blue, #0071e3);
-      color: var(--apple-blue, #0071e3);
+      background: var(--iu-sage-soft, #EDF4EF);
+      border-color: var(--iu-forest, #164B35);
+      color: var(--iu-forest-dark, #0F3727);
     }
 
     .admin-btn-logout {
       background: none;
       border: none;
-      color: var(--error, #ff3b30);
+      color: var(--error, #C4312B);
       font-size: 0.8125rem;
       font-weight: 600;
       cursor: pointer;
@@ -237,7 +244,7 @@
     }
 
     .admin-btn-logout:hover {
-      background: rgba(255, 59, 48, 0.08);
+      background: rgba(196, 49, 43, 0.08);
     }
 
     /* Content Area */
@@ -249,7 +256,7 @@
     /* Flash Notice Banners */
     .admin-alert {
       padding: 1rem 1.25rem;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 0.875rem;
       line-height: 1.4;
       margin-bottom: 1.5rem;
@@ -260,15 +267,15 @@
     }
 
     .admin-alert-success {
-      background: rgba(52, 199, 89, 0.12);
-      border: 1px solid rgba(52, 199, 89, 0.3);
-      color: #1b632c;
+      background: var(--success-bg, #E8F5EE);
+      border: 1px solid rgba(30, 122, 76, 0.3);
+      color: var(--iu-forest, #164B35);
     }
 
     .admin-alert-error {
-      background: rgba(255, 59, 48, 0.12);
-      border: 1px solid rgba(255, 59, 48, 0.3);
-      color: #a01a14;
+      background: var(--error-bg, #FDECEC);
+      border: 1px solid rgba(196, 49, 43, 0.28);
+      color: #93201B;
     }
 
     /* Modal Styles */
@@ -278,7 +285,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(15, 55, 39, 0.45);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
       display: none;
@@ -293,9 +300,10 @@
     }
 
     .admin-modal {
-      background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      background: #FFFFFF;
+      border: 1px solid var(--pebble, #E5E3D8);
+      border-radius: 14px;
+      box-shadow: 0 20px 44px rgba(15, 55, 39, 0.2);
       width: 100%;
       max-width: 520px;
       overflow: hidden;
@@ -304,7 +312,7 @@
 
     .admin-modal-header {
       padding: 1.25rem 1.5rem;
-      border-bottom: 1px solid var(--pebble, #e2e2e5);
+      border-bottom: 1px solid var(--pebble, #E5E3D8);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -314,14 +322,14 @@
       font-family: var(--font-display);
       font-size: 1.125rem;
       font-weight: 700;
-      color: var(--carbon, #1d1d1f);
+      color: var(--iu-forest, #164B35);
     }
 
     .admin-modal-close {
       background: none;
       border: none;
       font-size: 1.25rem;
-      color: var(--mist, #858585);
+      color: var(--mist, #66756D);
       cursor: pointer;
       line-height: 1;
       padding: 0.25rem;
@@ -329,7 +337,7 @@
     }
 
     .admin-modal-close:hover {
-      color: var(--carbon, #1d1d1f);
+      color: var(--carbon, #1A241F);
     }
 
     .admin-modal-body {
@@ -338,8 +346,8 @@
 
     .admin-modal-footer {
       padding: 1rem 1.5rem;
-      border-top: 1px solid var(--pebble, #e2e2e5);
-      background: #fafafc;
+      border-top: 1px solid var(--pebble, #E5E3D8);
+      background: var(--iu-ivory, #FAF9F3);
       display: flex;
       justify-content: flex-end;
       gap: 0.75rem;
@@ -363,6 +371,9 @@
         width: 100%;
         height: auto;
         position: relative;
+      }
+      .admin-topbar {
+        padding: 0 1rem;
       }
       .admin-content {
         padding: 1rem;

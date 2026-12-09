@@ -11,7 +11,7 @@ Kullanıcı Bulunamadı | 404
 {% block extra_head %}
 <style>
   .detail-hero {
-    background: #ffffff;
+    background: linear-gradient(180deg, #FFFFFF 0%, var(--iu-ivory) 100%);
     color: var(--carbon);
     padding: 3rem 1.5rem;
     border-bottom: 1px solid var(--border-subtle);
@@ -48,14 +48,14 @@ Kullanıcı Bulunamadı | 404
     width: 72px;
     height: 72px;
     border-radius: var(--radius-full);
-    background: linear-gradient(135deg, var(--apple-blue) 0%, var(--signal-blue) 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--iu-forest) 0%, var(--iu-sage) 100%);
+    color: var(--iu-gold);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 2rem;
     font-weight: 700;
-    box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
+    box-shadow: 0 6px 16px rgba(22, 75, 53, 0.22);
   }
 
   .profile-title-area h2 {
@@ -68,9 +68,9 @@ Kullanıcı Bulunamadı | 404
   .profile-badge {
     display: inline-block;
     padding: 0.25rem 0.75rem;
-    background-color: var(--ice);
-    color: var(--apple-blue);
-    border: 1px solid rgba(0, 113, 227, 0.2);
+    background-color: var(--iu-sage-soft);
+    color: var(--iu-forest);
+    border: 1px solid var(--iu-sage-border);
     font-weight: 600;
     border-radius: var(--radius-pill);
     font-size: 0.85rem;
@@ -84,7 +84,7 @@ Kullanıcı Bulunamadı | 404
   }
 
   .detail-item {
-    background-color: var(--frost);
+    background-color: var(--iu-ivory);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
     padding: 1.25rem;
@@ -132,15 +132,15 @@ Kullanıcı Bulunamadı | 404
   }
 
   .alert-success {
-    background-color: var(--success-bg);
-    border: 1px solid rgba(52, 199, 89, 0.3);
-    color: #1b632c;
+    background-color: var(--iu-sage-soft);
+    border: 1px solid var(--iu-sage-border);
+    color: var(--iu-forest);
   }
 
   .alert-error {
     background-color: var(--error-bg);
-    border: 1px solid rgba(255, 59, 48, 0.3);
-    color: #a01a14;
+    border: 1px solid rgba(180, 35, 24, 0.25);
+    color: var(--error);
   }
 
   .btn-sm {
@@ -157,9 +157,9 @@ Kullanıcı Bulunamadı | 404
   }
 
   .btn-danger:hover {
-    background-color: #d70015;
+    background-color: #911B12;
     color: #ffffff;
-    box-shadow: 0 4px 10px rgba(255, 59, 48, 0.25);
+    box-shadow: 0 4px 10px rgba(180, 35, 24, 0.22);
   }
 </style>
 {% endblock %}

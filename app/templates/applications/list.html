@@ -13,10 +13,10 @@
         <article class="card" style="padding: 1.75rem;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
             <h2 style="font-family: var(--font-display); font-size: var(--font-size-title-2); color: var(--carbon); margin: 0;">{{ application.job_title }}</h2>
-            <span class="pill" style="font-size: var(--font-size-caption-1); font-weight: 500;
-              {% if application.status == 'accepted' %}background: var(--success-bg); color: #248a3d; border-color: rgba(52, 199, 89, 0.3);
-              {% elif application.status == 'rejected' %}background: var(--error-bg); color: #a01a14; border-color: rgba(255, 59, 48, 0.3);
-              {% else %}background: var(--ice); color: var(--apple-blue); border-color: rgba(0, 113, 227, 0.25);{% endif %}">
+            <span class="pill" style="font-size: var(--font-size-caption-1); font-weight: 600;
+              {% if application.status == 'accepted' %}background: var(--iu-sage-soft); color: var(--iu-forest); border-color: var(--iu-sage-border);
+              {% elif application.status == 'rejected' %}background: var(--error-bg); color: var(--error); border-color: rgba(180, 35, 24, 0.25);
+              {% else %}background: var(--iu-gold-soft); color: var(--iu-forest); border-color: var(--iu-gold-border);{% endif %}">
               {% if application.status == "pending" %}
                 Beklemede
               {% elif application.status == "accepted" %}

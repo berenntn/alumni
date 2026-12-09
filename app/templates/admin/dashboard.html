@@ -78,26 +78,26 @@
     justify-content: center;
   }
 
-  .metric-icon-users { background: rgba(0, 113, 227, 0.1); color: var(--apple-blue, #0071e3); }
-  .metric-icon-alumni { background: rgba(52, 199, 89, 0.12); color: #1b632c; }
-  .metric-icon-students { background: rgba(255, 159, 10, 0.12); color: #b25000; }
-  .metric-icon-academicians { background: rgba(175, 82, 222, 0.12); color: #8944ab; }
-  .metric-icon-jobs { background: rgba(0, 113, 227, 0.1); color: var(--apple-blue, #0071e3); }
-  .metric-icon-apps { background: rgba(255, 45, 85, 0.12); color: #b31438; }
-  .metric-icon-news { background: rgba(90, 200, 250, 0.15); color: #007799; }
+  .metric-icon-users { background: var(--iu-sage-soft, #EDF4EF); color: var(--iu-forest, #164B35); }
+  .metric-icon-alumni { background: var(--success-bg, #E8F5EE); color: var(--iu-forest, #164B35); }
+  .metric-icon-students { background: var(--iu-gold-soft, #FBF7DF); color: var(--iu-forest, #164B35); }
+  .metric-icon-academicians { background: rgba(111, 152, 123, 0.2); color: var(--iu-forest-dark, #0F3727); }
+  .metric-icon-jobs { background: var(--iu-sage-soft, #EDF4EF); color: var(--iu-forest, #164B35); }
+  .metric-icon-apps { background: var(--iu-gold-soft, #FBF7DF); color: #7D5100; }
+  .metric-icon-news { background: rgba(22, 75, 53, 0.1); color: var(--iu-forest, #164B35); }
 
   .metric-value {
     font-family: var(--font-display);
     font-size: 2rem;
     font-weight: 700;
-    color: var(--carbon, #1d1d1f);
+    color: var(--iu-forest, #164B35);
     line-height: 1;
     margin-bottom: 0.35rem;
   }
 
   .metric-desc {
     font-size: var(--font-size-caption-2, 0.6875rem);
-    color: var(--mist, #858585);
+    color: var(--mist, #66756D);
   }
 
   /* Quick Actions & Info Panel */
@@ -120,9 +120,9 @@
   }
 
   .action-card {
-    background: #ffffff;
-    border: 1px solid var(--pebble, #e2e2e5);
-    border-radius: var(--radius-card, 8px);
+    background: #FFFFFF;
+    border: 1px solid var(--pebble, #E5E3D8);
+    border-radius: var(--radius-card, 12px);
     padding: 1.25rem;
     text-decoration: none;
     color: inherit;
@@ -133,37 +133,38 @@
   }
 
   .action-card:hover {
-    border-color: var(--apple-blue, #0071e3);
-    box-shadow: 0 4px 12px rgba(0, 113, 227, 0.08);
+    border-color: var(--iu-forest, #164B35);
+    box-shadow: 0 6px 16px rgba(22, 75, 53, 0.09);
+    transform: translateY(-2px);
   }
 
   .action-card-title {
     font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--carbon, #1d1d1f);
+    color: var(--carbon, #1A241F);
     margin-bottom: 0.35rem;
   }
 
   .action-card-desc {
     font-size: 0.8125rem;
-    color: var(--graphite, #474747);
-    line-height: 1.4;
+    color: var(--graphite, #46544D);
+    line-height: 1.45;
   }
 
   .action-card-arrow {
     margin-top: 1rem;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--apple-blue, #0071e3);
+    color: var(--iu-forest, #164B35);
     display: flex;
     align-items: center;
     gap: 0.25rem;
   }
 
   .system-info-card {
-    background: #ffffff;
-    border: 1px solid var(--pebble, #e2e2e5);
-    border-radius: var(--radius-card, 8px);
+    background: #FFFFFF;
+    border: 1px solid var(--pebble, #E5E3D8);
+    border-radius: var(--radius-card, 12px);
     padding: 1.5rem;
   }
 
@@ -171,7 +172,7 @@
     display: flex;
     justify-content: space-between;
     padding: 0.65rem 0;
-    border-bottom: 1px solid var(--pebble, #e2e2e5);
+    border-bottom: 1px solid var(--pebble, #E5E3D8);
     font-size: 0.8125rem;
   }
 
@@ -180,12 +181,12 @@
   }
 
   .info-key {
-    color: var(--mist, #858585);
+    color: var(--mist, #66756D);
   }
 
   .info-val {
     font-weight: 600;
-    color: var(--carbon, #1d1d1f);
+    color: var(--carbon, #1A241F);
   }
 </style>
 {% endblock %}
@@ -195,7 +196,7 @@
 <!-- Hero Banner -->
 <div class="admin-dashboard-hero">
   <div>
-    <div style="display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; background: rgba(0, 113, 227, 0.08); color: var(--apple-blue); font-size: 0.75rem; font-weight: 600; margin-bottom: 0.5rem; text-transform: uppercase;">
+    <div style="display: inline-block; padding: 0.25rem 0.8rem; border-radius: 9999px; background: var(--iu-gold-soft, #FBF7DF); border: 1px solid var(--iu-gold-border, #DFCE7A); color: var(--iu-forest, #164B35); font-size: 0.75rem; font-weight: 700; margin-bottom: 0.5rem; text-transform: uppercase;">
       Yönetim Merkezi
     </div>
     <h1 class="admin-hero-title">Sistem Özeti & Analitik</h1>
@@ -204,7 +205,7 @@
     </p>
   </div>
   <div>
-    <a href="/admin/users" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+    <a href="/admin/users" class="btn btn-primary" style="padding: 0.5rem 1.1rem; font-size: 0.875rem;">
       &plus; Kullanıcıları Görüntüle
     </a>
   </div>
