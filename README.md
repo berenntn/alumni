@@ -6,10 +6,22 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0+-D71F00?style=flat&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Live Demo](https://img.shields.io/badge/Live-Render-164B35?style=flat&logo=render&logoColor=white)](https://alumni-6nbk.onrender.com)
 
-Bu proje, **İstanbul Üniversitesi Web Programlama** dersi kapsamında geliştirilmekte olan **Mezun Takip Sistemi**'nin (*Alumni Tracking System*) ilk aşamasıdır.
+Bu proje, **İstanbul Üniversitesi Web Programlama** dersi kapsamında geliştirilmekte olan **Mezun Takip Sistemi**'nin (*Alumni Tracking System*) web uygulaması ve REST API platformudur.
 
-Bu ilk aşamada; FastAPI tabanlı modern, özgün ve responsive bir açılış sayfası (Landing Page), kurumsal hakkında sayfası, Swagger OpenAPI dokümantasyonu, katmanlı mimari iskeleti ve temel test uç noktaları hayata geçirilmiştir.
+---
+
+## 🌐 Live
+
+Uygulama **Render** üzerinde canlı olarak çalışmaktadır:
+
+- **Canlı Web Uygulaması:** [https://alumni-6nbk.onrender.com](https://alumni-6nbk.onrender.com)
+- **Swagger UI (API Dokümantasyonu):** [https://alumni-6nbk.onrender.com/docs](https://alumni-6nbk.onrender.com/docs)
+- **Sağlık Kontrolü (Health Check):** [https://alumni-6nbk.onrender.com/api/health](https://alumni-6nbk.onrender.com/api/health)
+
+> [!NOTE]
+> Render ücretsiz planında uygulama uzun süre istek almadığında uyku moduna geçebilir; ilk açılışta yanıt vermesi 30–50 saniye sürebilir.
 
 ---
 
